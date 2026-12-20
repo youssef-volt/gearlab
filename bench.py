@@ -114,22 +114,32 @@ def md_transmission(rows):
 
 
 def figure():
+    """Output error against the *output* shaft angle: the domain the chain makes readable.
+
+    Plotted against the input angle, a first-stage error turns 30 times per output revolution and a
+    last-stage one turns once, so the two cannot be compared on one axis. The x axis here is the
+    output shaft, which is the shaft a designer cares about and the one every error in the chain
+    arrives at.
+    """
     FIG.mkdir(exist_ok=True)
-    th = np.linspace(0.0, 2.0 * math.pi, 721)
+    ratio = T.train_ratio(T.REFERENCE)
+    phi = np.linspace(0.0, 2.0 * math.pi, 1441)
+    theta_in = phi / ratio
     fig, ax = plt.subplots(figsize=(7.0, 3.6), dpi=150)
     amp = 2e-4
-    total = np.zeros_like(th)
+    total = np.zeros_like(phi)
     for k in range(len(T.REFERENCE)):
         amps = [0.0] * len(T.REFERENCE)
         amps[k] = amp
-        y = [math.degrees(T.transmission_error(T.REFERENCE, amps, [1] * 3, t)) for t in th]
-        ax.plot(np.degrees(th), y, lw=1.2, label="error at stage %d" % (k + 1))
-        total += np.asarray(y)
-    ax.plot(np.degrees(th), total, lw=1.8, color="black", label="all three")
-    ax.set_xlabel("input shaft angle, deg")
+        y = np.array([math.degrees(T.transmission_error(T.REFERENCE, amps, [1] * 3, t))
+                      for t in theta_in])
+        ax.plot(np.degrees(phi), y, lw=1.2, label="error at stage %d" % (k + 1))
+        total += y
+    ax.plot(np.degrees(phi), total, lw=1.6, color="black", label="all three")
+    ax.set_xlabel("output shaft angle, deg")
     ax.set_ylabel("output error, deg")
     ax.grid(alpha=0.2)
-    ax.legend(frameon=False, fontsize=8)
+    ax.legend(frameon=False, fontsize=8, loc="upper right")
     fig.tight_layout()
     fig.savefig(FIG / "transmission.png")
     plt.close(fig)

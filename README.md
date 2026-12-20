@@ -83,7 +83,13 @@ A 2e-4 rad error at the first mesh arrives as 0.0011 degrees; the same error at 
 as 0.0115, ten times larger, because there is nothing after it to attenuate it. Transmission error is
 a property of the output stage, in the same way lost motion is.
 
-![Output transmission error against input shaft angle](figures/transmission.png)
+The figure is drawn against the *output* shaft, which is the only axis the three can share: a
+first-stage error turns thirty times per output revolution and a last-stage one turns once, so on an
+input axis they are not comparable at all. With all three in, the output peaks at 0.0155 degrees -
+more than the largest stage's 0.0115, because the three are not in phase but they do overlap, and
+that sum is what a designer has to hold a tolerance on.
+
+![Output transmission error against output shaft angle](figures/transmission.png)
 
 ## Limits
 
