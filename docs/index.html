@@ -1,0 +1,13 @@
+<!doctype html><meta charset='utf-8'><title>GearLab</title><style>body{font-family:system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#16181d}h1{font-size:1.6rem}table{border-collapse:collapse;width:100%;font-size:.9rem;margin:1rem 0}th,td{border-bottom:1px solid #e3e5ea;padding:.35rem .5rem;text-align:right}th:first-child,td:first-child{text-align:left}img{max-width:100%}</style>
+<h1>GearLab</h1>
+<p>A three-stage spur train, 30:1 overall, and the three things the ratio does not tell you: how much it loses, how much it wanders and how much it moves before it moves.</p>
+<h2>Ratio</h2>
+<table><thead><tr><th>stage</th><th>driver teeth</th><th>driven teeth</th><th>ratio</th><th>cumulative</th><th>centre distance</th><th>contact ratio</th></tr></thead><tbody><tr><td>1</td><td>12</td><td>36</td><td>0.3333</td><td>0.33333</td><td>48.0 mm</td><td>1.556</td></tr><tr><td>2</td><td>15</td><td>60</td><td>0.2500</td><td>0.08333</td><td>75.0 mm</td><td>1.633</td></tr><tr><td>3</td><td>20</td><td>50</td><td>0.4000</td><td>0.03333</td><td>70.0 mm</td><td>1.656</td></tr></tbody></table>
+<h2>Backlash</h2>
+<p>Lost motion at the output when every mesh has 0.0010 rad of backlash: <strong>0.0859 deg</strong>.</p>
+<table><thead><tr><th>backlash at this mesh</th><th>downstream ratio</th><th>at the output</th><th>share of the total</th></tr></thead><tbody><tr><td>stage 1</td><td>0.10000</td><td>0.0057 deg</td><td>6.7%</td></tr><tr><td>stage 2</td><td>0.40000</td><td>0.0229 deg</td><td>26.7%</td></tr><tr><td>stage 3</td><td>1.00000</td><td>0.0573 deg</td><td>66.7%</td></tr></tbody></table>
+<h2>Efficiency</h2>
+<table><thead><tr><th>mesh efficiency</th><th>three stages</th><th>loss</th><th>meshes to half the torque</th></tr></thead><tbody><tr><td>0.99</td><td>97.03%</td><td>3.0%</td><td>69.0</td></tr><tr><td>0.98</td><td>94.12%</td><td>5.9%</td><td>34.3</td></tr><tr><td>0.95</td><td>85.74%</td><td>14.3%</td><td>13.5</td></tr><tr><td>0.90</td><td>72.90%</td><td>27.1%</td><td>6.6</td></tr></tbody></table>
+<h2>Transmission error</h2>
+<img src='transmission.png' alt='output transmission error against input shaft angle'>
+<table><thead><tr><th>error at this mesh</th><th>downstream ratio</th><th>peak at the output</th><th>closed form</th></tr></thead><tbody><tr><td>stage 1</td><td>0.10000</td><td>0.0011 deg</td><td>0.0011 deg</td></tr><tr><td>stage 2</td><td>0.40000</td><td>0.0046 deg</td><td>0.0046 deg</td></tr><tr><td>stage 3</td><td>1.00000</td><td>0.0115 deg</td><td>0.0115 deg</td></tr></tbody></table>

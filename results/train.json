@@ -1,0 +1,109 @@
+{
+ "ratio": [
+  {
+   "stage": 1,
+   "driver": 12,
+   "driven": 36,
+   "ratio": 0.3333333333333333,
+   "cumulative": 0.3333333333333333,
+   "centre_mm": 48.0,
+   "contact": 1.5563940281643407
+  },
+  {
+   "stage": 2,
+   "driver": 15,
+   "driven": 60,
+   "ratio": 0.25,
+   "cumulative": 0.08333333333333333,
+   "centre_mm": 75.0,
+   "contact": 1.6330731757803658
+  },
+  {
+   "stage": 3,
+   "driver": 20,
+   "driven": 50,
+   "ratio": 0.4,
+   "cumulative": 0.03333333333333333,
+   "centre_mm": 70.0,
+   "contact": 1.655755794036629
+  }
+ ],
+ "backlash": {
+  "rows": [
+   {
+    "stage": 1,
+    "downstream": 0.1,
+    "at_output_rad": 0.0001,
+    "at_output_deg": 0.005729577951308232,
+    "share_pct": 6.666666666666667
+   },
+   {
+    "stage": 2,
+    "downstream": 0.4,
+    "at_output_rad": 0.0004,
+    "at_output_deg": 0.02291831180523293,
+    "share_pct": 26.666666666666668
+   },
+   {
+    "stage": 3,
+    "downstream": 1.0,
+    "at_output_rad": 0.001,
+    "at_output_deg": 0.057295779513082325,
+    "share_pct": 66.66666666666667
+   }
+  ],
+  "total_rad": 0.0015,
+  "total_deg": 0.08594366926962349,
+  "backlash_rad": 0.001
+ },
+ "efficiency": [
+  {
+   "mesh": 0.99,
+   "three_stage": 0.9702989999999999,
+   "loss_pct": 2.970100000000009,
+   "stages_to_half": 68.96756393652842
+  },
+  {
+   "mesh": 0.98,
+   "three_stage": 0.9411919999999999,
+   "loss_pct": 5.880800000000008,
+   "stages_to_half": 34.309618491520645
+  },
+  {
+   "mesh": 0.95,
+   "three_stage": 0.8573749999999999,
+   "loss_pct": 14.262500000000012,
+   "stages_to_half": 13.513407333964874
+  },
+  {
+   "mesh": 0.9,
+   "three_stage": 0.7290000000000001,
+   "loss_pct": 27.09999999999999,
+   "stages_to_half": 6.578813478960585
+  }
+ ],
+ "transmission": [
+  {
+   "stage": 1,
+   "amplitude_rad": 0.0002,
+   "downstream": 0.1,
+   "peak_at_output_deg": 0.0011459155902616466,
+   "closed_form_deg": 0.0011459155902616466
+  },
+  {
+   "stage": 2,
+   "amplitude_rad": 0.0002,
+   "downstream": 0.4,
+   "peak_at_output_deg": 0.004583662361046586,
+   "closed_form_deg": 0.004583662361046586
+  },
+  {
+   "stage": 3,
+   "amplitude_rad": 0.0002,
+   "downstream": 1.0,
+   "peak_at_output_deg": 0.011459155902616465,
+   "closed_form_deg": 0.011459155902616465
+  }
+ ],
+ "module_m": 0.002
+}
