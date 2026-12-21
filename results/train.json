@@ -163,6 +163,32 @@
   "gear": 36,
   "shift_to_clear": 0.19897874670078564
  },
+ "root_bending": [
+  {
+   "pinion_teeth": 12,
+   "shift": 0.19897874670078564,
+   "root_mm_plain": 3.2882643862810603,
+   "root_mm_shifted": 3.5604833444147377,
+   "stress_ratio": 0.8529342236262181,
+   "root_gain_pct": 8.278499723726584
+  },
+  {
+   "pinion_teeth": 15,
+   "shift": 0.028722978612769623,
+   "root_mm_plain": 3.3722976235899047,
+   "root_mm_shifted": 3.4115929726767185,
+   "stress_ratio": 0.9770963043325398,
+   "root_gain_pct": 1.1652396518010422
+  },
+  {
+   "pinion_teeth": 20,
+   "shift": 0.0,
+   "root_mm_plain": 3.512353019104646,
+   "root_mm_shifted": 3.512353019104646,
+   "stress_ratio": 1.0,
+   "root_gain_pct": 0.0
+  }
+ ],
  "harmonics": [
   {
    "stage": 1,

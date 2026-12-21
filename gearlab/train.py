@@ -79,6 +79,88 @@ def shift_to_clear_undercut(pinion_teeth: int, gear_teeth: int,
     return 1.0 - pinion_teeth / bare
 
 
+def tooth_thickness_at(module_m: float, teeth: int, radius_m: float, profile_shift: float = 0.0,
+                       pressure_angle=PRESSURE_ANGLE) -> float:
+    """Chordal tooth thickness at a radius, m, for a profile-shifted gear.
+
+    The standard construction: the thickness is set at the pitch circle by the shift,
+    ``s = m (pi/2 + 2 x tan(alpha))``, and it follows the involute outward or inward from there,
+
+        s(r) = 2 r (s_pitch / (2 r_pitch) + inv(alpha) - inv(alpha_r)),   cos(alpha_r) = rb / r
+
+    so a positive shift makes the tooth thicker everywhere and the root thicker with it - which is
+    what a shift is usually spent on, and what this package could not say before.
+    """
+    r_pitch = pitch_radius(module_m, teeth)
+    r_base = r_pitch * math.cos(pressure_angle)
+    if radius_m <= r_base:
+        raise ValueError("a tooth has no involute inside its base circle")
+    s_pitch = module_m * (math.pi / 2.0 + 2.0 * profile_shift * math.tan(pressure_angle))
+    alpha_r = math.acos(r_base / radius_m)
+    return 2.0 * radius_m * (s_pitch / (2.0 * r_pitch) + involute(pressure_angle)
+                             - involute(alpha_r))
+
+
+def root_radius(module_m: float, teeth: int, profile_shift: float = 0.0) -> float:
+    """Dedendum circle of a shifted gear: the standard 1.25 m dedendum, less the shift, m."""
+    return pitch_radius(module_m, teeth) - module_m * (1.25 - profile_shift)
+
+
+def critical_radius(module_m: float, teeth: int, profile_shift: float = 0.0,
+                    pressure_angle=PRESSURE_ANGLE) -> float:
+    """The radius the bending section is measured at: the root circle, or the base circle inside it.
+
+    A small gear's dedendum falls inside its own base circle - the 12-tooth pinion's root is at
+    4.75 m where its base circle is at 5.64 m - and below the base circle there is no involute at
+    all, which is what an undercut is. The lowest section that exists is therefore the base circle,
+    and that is where the critical section sits for those gears.
+    """
+    r_root = root_radius(module_m, teeth, profile_shift)
+    r_base = pitch_radius(module_m, teeth) * math.cos(pressure_angle)
+    return max(r_root, r_base * (1.0 + 1e-9))
+
+
+def root_thickness(module_m: float, teeth: int, profile_shift: float = 0.0,
+                   pressure_angle=PRESSURE_ANGLE) -> float:
+    """Tooth thickness at the critical section, m - what a bending load has to break."""
+    return tooth_thickness_at(module_m, teeth,
+                              critical_radius(module_m, teeth, profile_shift, pressure_angle),
+                              profile_shift, pressure_angle)
+
+
+def root_bending_rows(module_m: float = 0.002, pressure_angle=PRESSURE_ANGLE):
+    """What a shift buys the root, for the two pinions that need one and the one that does not.
+
+    A tooth is a cantilever, so its bending section modulus goes as the root thickness squared: the
+    stress at the same tangential load is ``(s_root(0) / s_root(x))^2`` of the unshifted one. The
+    shifts here are the ones the section above computes to clear each pinion's undercut, which is what
+    a designer spends a shift on in the first place.
+    """
+    rows = []
+    for teeth, driven in ((12, 36), (15, 60), (20, 50)):
+        x = shift_to_clear_undercut(teeth, driven, pressure_angle)
+        x = max(0.0, x)
+        s0 = root_thickness(module_m, teeth, 0.0, pressure_angle)
+        sx = root_thickness(module_m, teeth, x, pressure_angle)
+        rows.append({"pinion_teeth": teeth, "shift": x, "root_mm_plain": 1000.0 * s0,
+                     "root_mm_shifted": 1000.0 * sx,
+                     "stress_ratio": (s0 / sx) ** 2,
+                     "root_gain_pct": 100.0 * (sx / s0 - 1.0)})
+    return rows
+
+
+def root_bending_markdown(rows) -> str:
+    out = ["<!-- root_bending:start -->",
+           "| pinion | shift to clear the root | root thickness, plain | shifted | thicker by | bending stress |",
+           "| ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for r in rows:
+        out.append("| %d teeth | %.3f | %.3f mm | %.3f mm | %+.1f%% | %.2fx |" % (
+            r["pinion_teeth"], r["shift"], r["root_mm_plain"], r["root_mm_shifted"],
+            r["root_gain_pct"], r["stress_ratio"]))
+    out.append("<!-- root_bending:end -->")
+    return "\n".join(out)
+
+
 def operating_pressure_angle(pressure_angle=PRESSURE_ANGLE, x1: float = 0.0, x2: float = 0.0,
                              z1: int = 1, z2: int = 1) -> float:
     """The pressure angle a shifted pair actually runs at, rad.

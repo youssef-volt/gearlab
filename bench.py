@@ -339,6 +339,9 @@ def main():
     replace_block("undercut", md_undercut(undercut_rows()))
     data["profile_shift"] = shift
     replace_block("profile_shift", md_shift(shift))
+    roots = T.root_bending_rows()
+    data["root_bending"] = roots
+    replace_block("root_bending", T.root_bending_markdown(roots))
     replace_block("backlash", md_backlash(back))
     replace_block("efficiency", md_efficiency(eff))
     replace_block("transmission", md_transmission(trans))

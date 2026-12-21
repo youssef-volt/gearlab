@@ -162,6 +162,24 @@ check("a harmonic does not change the amplitude a mesh puts out, only its order"
 check("the README quotes the harmonics table the code produces",
       all(line in readme for line in bench.md_harmonics(_hm).splitlines() if line.startswith("|")))
 
+_rb = T.root_bending_rows()
+check("a tooth's thickness at its pitch circle is m pi / 2 with no shift, which is the definition",
+      abs(T.tooth_thickness_at(0.002, 20, T.pitch_radius(0.002, 20)) - 0.002 * math.pi / 2.0) < 1e-12)
+check("the shift that clears the 12-tooth root makes its critical section thicker and the bending less",
+      _rb[0]["pinion_teeth"] == 12 and _rb[0]["root_gain_pct"] > 5.0
+      and _rb[0]["stress_ratio"] < 0.9, _rb[0])
+check("and the control: a pinion that needs no shift gets nothing, and the token shift gets almost nothing",
+      abs(_rb[2]["shift"]) < 1e-12 and abs(_rb[2]["root_gain_pct"]) < 1e-9
+      and _rb[1]["root_gain_pct"] < 2.0, _rb)
+check("the critical section is the base circle for every pinion here, and the root circle for a big gear",
+      all(abs(T.critical_radius(0.002, z)
+              - T.pitch_radius(0.002, z) * math.cos(T.PRESSURE_ANGLE)) < 1e-9
+          for z in (12, 15, 20))
+      and abs(T.critical_radius(0.002, 60) - T.root_radius(0.002, 60)) < 1e-12)
+check("the README quotes the root-bending table the code produces",
+      all(line in readme for line in T.root_bending_markdown(_rb).splitlines()
+          if line.startswith("|")))
+
 check("the README states the number of checks this file runs",
       ("%d checks" % (ran[0] + 1)) in readme, ran[0] + 1)
 
