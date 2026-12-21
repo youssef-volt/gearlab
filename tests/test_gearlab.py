@@ -146,6 +146,22 @@ check("the shift costs contact ratio, monotonically, and never gives it back",
 check("the README quotes the profile-shift table the code produces",
       all(line in readme for line in bench.md_shift(_sh).splitlines() if line.startswith("|")))
 
+_hm = bench.harmonic_rows()
+check("each mesh's harmonic lands at n before / total with the amplitude the ratio behind leaves it",
+      all(abs(r["peak_deg"] - r["closed_form_deg"]) < 1e-6 for r in _hm)
+      and abs(_hm[0]["output_order"] - 30.0) < 1e-9
+      and abs(_hm[3]["output_order"] - 10.0) < 1e-9
+      and abs(_hm[6]["output_order"] - 2.5) < 1e-9, _hm)
+check("the three meshes make a comb, and two of its teeth collide at order 30",
+      sorted({round(r["output_order"], 9) for r in _hm}) == sorted(
+          {2.5, 5.0, 7.5, 10.0, 20.0, 30.0, 60.0, 90.0})
+      and len([r for r in _hm if abs(r["output_order"] - 30.0) < 1e-9]) == 2
+      and _hm[0]["stage"] != _hm[5]["stage"], _hm)
+check("a harmonic does not change the amplitude a mesh puts out, only its order",
+      all(abs(r["closed_form_deg"] - _hm[3 * (r["stage"] - 1)]["closed_form_deg"]) < 1e-12 for r in _hm))
+check("the README quotes the harmonics table the code produces",
+      all(line in readme for line in bench.md_harmonics(_hm).splitlines() if line.startswith("|")))
+
 check("the README states the number of checks this file runs",
       ("%d checks" % (ran[0] + 1)) in readme, ran[0] + 1)
 

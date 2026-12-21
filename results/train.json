@@ -162,5 +162,70 @@
   "pinion": 12,
   "gear": 36,
   "shift_to_clear": 0.19897874670078564
- }
+ },
+ "harmonics": [
+  {
+   "stage": 1,
+   "harmonic": 1,
+   "output_order": 30.0,
+   "peak_deg": 0.0011459155902616466,
+   "closed_form_deg": 0.0011459155902616466
+  },
+  {
+   "stage": 1,
+   "harmonic": 2,
+   "output_order": 60.0,
+   "peak_deg": 0.0011459155902616466,
+   "closed_form_deg": 0.0011459155902616466
+  },
+  {
+   "stage": 1,
+   "harmonic": 3,
+   "output_order": 90.0,
+   "peak_deg": 0.0011459155902616466,
+   "closed_form_deg": 0.0011459155902616466
+  },
+  {
+   "stage": 2,
+   "harmonic": 1,
+   "output_order": 10.0,
+   "peak_deg": 0.004583662361046586,
+   "closed_form_deg": 0.004583662361046586
+  },
+  {
+   "stage": 2,
+   "harmonic": 2,
+   "output_order": 20.0,
+   "peak_deg": 0.004583662361046586,
+   "closed_form_deg": 0.004583662361046586
+  },
+  {
+   "stage": 2,
+   "harmonic": 3,
+   "output_order": 30.0,
+   "peak_deg": 0.004583662361046586,
+   "closed_form_deg": 0.004583662361046586
+  },
+  {
+   "stage": 3,
+   "harmonic": 1,
+   "output_order": 2.5,
+   "peak_deg": 0.011459155902616465,
+   "closed_form_deg": 0.011459155902616465
+  },
+  {
+   "stage": 3,
+   "harmonic": 2,
+   "output_order": 5.0,
+   "peak_deg": 0.011459155902616465,
+   "closed_form_deg": 0.011459155902616465
+  },
+  {
+   "stage": 3,
+   "harmonic": 3,
+   "output_order": 7.5,
+   "peak_deg": 0.011459155902616465,
+   "closed_form_deg": 0.011459155902616465
+  }
+ ]
 }

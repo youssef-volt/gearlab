@@ -342,12 +342,65 @@ def main():
     replace_block("backlash", md_backlash(back))
     replace_block("efficiency", md_efficiency(eff))
     replace_block("transmission", md_transmission(trans))
+    harm = harmonic_rows()
+    data["harmonics"] = harm
+    replace_block("harmonics", md_harmonics(harm))
     # written last: every section the README quotes has to be in the file, and the profile-shift
     # table is computed after the block that used to be written here
     (RES / "train.json").write_text(json.dumps(data, indent=1))
     print(md_ratio(ratio)); print(); print(md_backlash(back)); print()
     print(md_efficiency(eff)); print(); print(md_transmission(trans))
+    print(); print(md_harmonics(harm))
     return data
+
+
+HARMONICS = (1, 2, 3)
+
+
+def harmonic_rows(amplitude_rad=2e-4, harmonics=HARMONICS):
+    """Where each mesh's error lands in the output spectrum, order by order.
+
+    The Limits say one sinusoid per mesh is not what a measured gear does: a real error is the tooth
+    mesh frequency plus its harmonics. What the chain does to a harmonic is not a matter of taste,
+    though - it is the ratios. An error at order ``n`` on a mesh's own shaft is at order
+    ``n * before / total`` at the output, where ``before`` is the reduction of the meshes in front of
+    it and ``total`` is the train's, and its amplitude is multiplied by the reduction behind it. So
+    three meshes put their errors at three different orders and the output is a comb, one tooth per
+    mesh per harmonic, and this table is that comb.
+    """
+    stages = T.REFERENCE
+    total = 1.0
+    for z1, z2 in stages:
+        total *= T.pair_ratio(z1, z2)
+    rows = []
+    for k in range(len(stages)):
+        before = 1.0
+        for z1, z2 in stages[:k]:
+            before *= T.pair_ratio(z1, z2)
+        downstream = 1.0
+        for z1, z2 in stages[k + 1:]:
+            downstream *= T.pair_ratio(z1, z2)
+        for n in harmonics:
+            amps = [0.0] * len(stages)
+            amps[k] = amplitude_rad
+            orders = [1] * len(stages)
+            orders[k] = n
+            peak = max(abs(T.transmission_error(stages, amps, orders, th))
+                       for th in np.linspace(0.0, 2.0 * math.pi / total, 4001))
+            rows.append({"stage": k + 1, "harmonic": n,
+                         "output_order": n * before / total,
+                         "peak_deg": math.degrees(peak),
+                         "closed_form_deg": math.degrees(amplitude_rad * downstream)})
+    return rows
+
+
+def md_harmonics(rows):
+    out = ["| mesh | harmonic | order at the output | peak at the output | closed form |",
+           "| ---: | ---: | ---: | ---: | ---: |"]
+    for r in rows:
+        out.append("| stage %d | %d | %.1f | %.4f deg | %.4f deg |" % (
+            r["stage"], r["harmonic"], r["output_order"], r["peak_deg"], r["closed_form_deg"]))
+    return "\n".join(out)
 
 
 if __name__ == "__main__":
