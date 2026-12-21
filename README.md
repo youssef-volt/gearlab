@@ -7,6 +7,13 @@
   <img alt="code licence" src="https://img.shields.io/badge/code%20licence-not%20chosen-6b7280?style=flat-square">
 </p>
 
+<p align="center">
+  <a href="docs/index.html"><b>Demo page</b></a> &nbsp;·&nbsp;
+  <a href="#two-of-the-three-pinions-are-cut-and-the-contact-ratio-says-so"><b>The contact ratio</b></a> &nbsp;·&nbsp;
+  <a href="#limits"><b>Limits</b></a> &nbsp;·&nbsp;
+  <a href="#reproduce-it"><b>Reproduce it</b></a>
+</p>
+
 A three-stage spur gear train, 30:1 overall, and the three things the ratio does not tell you: how
 much it loses, how much it moves before it moves, and how much it wanders while it turns.
 
