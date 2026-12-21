@@ -96,4 +96,25 @@ for _line in bench.md_transmission(_t).splitlines():
     if _line.startswith("|"):
         check("the README quotes the transmission table", _line in readme, _line)
 
+
+# --- undercut: the pinions in the reference train, and what it costs the contact ratio ----------
+_uc = bench.undercut_rows()
+check("the undercut-free minimum tends to 17.1 teeth against a rack at 20 degrees",
+      abs(T.min_teeth_without_undercut(gear_teeth=100000, pinion_teeth=1) - 17.10) < 0.05,
+      T.min_teeth_without_undercut(gear_teeth=100000, pinion_teeth=1))
+check("and to 12.3 for two equal wheels, which is the 13 the tables give",
+      abs(T.min_teeth_without_undercut(gear_teeth=12, pinion_teeth=12) - 12.33) < 0.02,
+      T.min_teeth_without_undercut(gear_teeth=12, pinion_teeth=12))
+check("the first two pinions of the reference train are below that minimum, the third is not",
+      [r["undercut"] for r in _uc] == [True, True, False], _uc)
+check("the interference limit caps the wheel's addendum only where the pinion is undercut",
+      all((r["addendum_max_mm"] < r["addendum_mm"]) == r["undercut"] for r in _uc), _uc)
+check("and capping it costs the first stage 9.7% of its contact ratio, the second 1.4%",
+      abs(_uc[0]["loss_pct"] + 9.71) < 0.05 and abs(_uc[1]["loss_pct"] + 1.44) < 0.05
+      and abs(_uc[2]["loss_pct"]) < 1e-9, [r["loss_pct"] for r in _uc])
+check("the README quotes the undercut table the code produces",
+      all(line in readme for line in bench.md_undercut(_uc).splitlines() if line.startswith("|")))
+check("the README states the number of checks this file runs",
+      ("%d checks" % (ran[0] + 1)) in readme, ran[0] + 1)
+
 print("\nall %d checks passed" % ran[0])

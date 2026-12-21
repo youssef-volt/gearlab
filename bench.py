@@ -157,6 +157,12 @@ def page(ratio, back, eff, trans):
             "<p>A three-stage spur train, 30:1 overall, and the three things the ratio does not tell "
             "you: how much it loses, how much it wanders and how much it moves before it moves.</p>",
             "<h2>Ratio</h2>", md_to_html(md_ratio(ratio)),
+            "<h2>Two pinions are cut</h2>",
+            "<p>The standard contact ratio assumes two full involute profiles. The 12-tooth and "
+            "15-tooth pinions of this train are below the undercut-free minimum for their own meshes "
+            "(15.0 and 15.4 teeth), so the wheel's addendum is capped by the interference limit and "
+            "the first stage's contact ratio falls from 1.5564 to 1.4053.</p>",
+            md_to_html(md_undercut(undercut_rows())),
             "<h2>Backlash</h2>",
             "<p>Lost motion at the output when every mesh has %.4f rad of backlash: <strong>%.4f "
             "deg</strong>.</p>" % (back["backlash_rad"], back["total_deg"]), md_to_html(md_backlash(back)),
@@ -193,6 +199,56 @@ def replace_block(name, text):
     path.write_text(src[:i] + "\n" + text.strip() + "\n" + src[j:])
 
 
+def undercut_rows():
+    """Which pinions in the reference train are cut away, and what that does to the contact ratio.
+
+    The Limits say the contact ratio is the standard spur formula, which assumes two full involute
+    profiles. A pinion short enough to undercut has no full profile at its root, and the wheel's tip
+    is what has to give: the interference limit caps its addendum, the path of contact shortens, and
+    the standard formula becomes an upper bound on the pair.
+    """
+    rows = []
+    for z_p, z_g in T.REFERENCE:
+        z_min = T.min_teeth_without_undercut(gear_teeth=z_g, pinion_teeth=z_p)
+        ra_std = T.pitch_radius(MODULE, z_g) + MODULE
+        ra_max = T.interference_addendum_radius(MODULE, z_p, z_g)
+        std = T.contact_ratio(MODULE, z_p, z_g)
+        lim = T.contact_ratio_limited(MODULE, z_p, z_g)
+        rows.append({"pinion": z_p, "gear": z_g, "ratio": T.pair_ratio(z_p, z_g),
+                     "min_teeth": z_min, "undercut": z_p < z_min,
+                     "addendum_mm": 1000.0 * ra_std, "addendum_max_mm": 1000.0 * ra_max,
+                     "contact": std, "contact_limited": lim,
+                     "loss_pct": 100.0 * (lim - std) / std})
+    return rows
+
+
+def md_undercut(rows):
+    import textwrap
+    out = ["| pinion | wheel | ratio | fewest teeth without undercut | undercut | wheel addendum | capped addendum | contact ratio | once capped |",
+           "| ---: | ---: | ---: | ---: | :---: | ---: | ---: | ---: | ---: |"]
+    for r in rows:
+        out.append("| %d | %d | %.2f:1 | %.2f | %s | %.3f mm | %.3f mm | %.4f | %.4f |" % (
+            r["pinion"], r["gear"], 1.0 / r["ratio"], r["min_teeth"],
+            "yes" if r["undercut"] else "no", r["addendum_mm"], r["addendum_max_mm"],
+            r["contact"], r["contact_limited"]))
+    out.append("")
+    worst = min(rows, key=lambda r: r["loss_pct"])
+    out.append(textwrap.fill(
+        "Two of the three pinions are below the undercut-free minimum for their own mesh: the "
+        "%d-tooth pinion needs %.1f teeth against a %d-tooth wheel and has %d, and the %d-tooth one "
+        "needs %.1f against a %d-tooth wheel and has %d. The third is clear. What that costs is in "
+        "the last two columns: the interference limit caps the wheel's addendum below the standard "
+        "module in the first two meshes, and the contact ratio the pair can actually use falls from "
+        "%.4f to %.4f - %.1f%% - in the first stage and from %.4f to %.4f in the second. The train's "
+        "contact ratios are therefore ideal-geometry numbers and an upper bound, and the first stage "
+        "is where the margin went." % (
+            rows[0]["pinion"], rows[0]["min_teeth"], rows[0]["gear"], rows[0]["pinion"],
+            rows[1]["pinion"], rows[1]["min_teeth"], rows[1]["gear"], rows[1]["pinion"],
+            rows[0]["contact"], rows[0]["contact_limited"], abs(rows[0]["loss_pct"]),
+            rows[1]["contact"], rows[1]["contact_limited"]), width=92))
+    return "\n".join(out)
+
+
 def main():
     RES.mkdir(exist_ok=True)
     ratio = ratio_rows()
@@ -205,6 +261,7 @@ def main():
             "module_m": MODULE}
     (RES / "train.json").write_text(json.dumps(data, indent=1))
     replace_block("ratio", md_ratio(ratio))
+    replace_block("undercut", md_undercut(undercut_rows()))
     replace_block("backlash", md_backlash(back))
     replace_block("efficiency", md_efficiency(eff))
     replace_block("transmission", md_transmission(trans))

@@ -63,6 +63,63 @@ def contact_ratio(module_m: float, z1: int, z2: int, pressure_angle=PRESSURE_ANG
     return path / (math.pi * module_m * math.cos(pressure_angle))
 
 
+def min_teeth_without_undercut(pressure_angle=PRESSURE_ANGLE, gear_teeth=None,
+                               pinion_teeth=None) -> float:
+    """The fewest pinion teeth that mesh without undercut, for a pair of this ratio.
+
+    Undercutting is the cutter taking material out of the pinion's root because the involute cannot
+    be generated below the base circle. For a pinion against a rack the classic limit is
+    ``2 h_a* / sin^2 phi`` - 17.1 teeth at 20 degrees - and a pair with a real ratio is gentler,
+    because the wheel's tip reaches less far along the line of action:
+
+    ``z_min = 2 h_a* / ((1 + 2 m_G) sin^2 phi) * (m_G + sqrt(m_G^2 + (1 + 2 m_G) sin^2 phi))``
+
+    with ``m_G = z_gear / z_pinion``. Against a rack (``m_G`` large) it tends to 17.1, and for two
+    equal wheels it gives 12.3, which is the 13 the tables give. Either argument pair is enough:
+    ``gear_teeth`` and ``pinion_teeth`` set the ratio.
+    """
+    if gear_teeth is None or pinion_teeth is None:
+        raise ValueError("a pair needs both tooth counts")
+    m_g = gear_teeth / float(pinion_teeth)
+    sin2 = math.sin(pressure_angle) ** 2
+    return (2.0 / ((1.0 + 2.0 * m_g) * sin2)
+            * (m_g + math.sqrt(m_g * m_g + (1.0 + 2.0 * m_g) * sin2)))
+
+
+def interference_addendum_radius(module_m: float, z_pinion: int, z_gear: int,
+                                 pressure_angle=PRESSURE_ANGLE) -> float:
+    """The largest addendum radius the wheel can have without digging into the pinion's root, m.
+
+    The line of action is tangent to both base circles, so contact cannot run past the tangent point
+    on the pinion's base circle: the path of approach is bounded by ``a sin(phi)``. That caps the
+    wheel's outside radius at ``sqrt(rb^2 + (a sin phi)^2)``, and when the standard addendum is
+    larger the pinion is what gets cut away to make room.
+    """
+    r1 = pitch_radius(module_m, z_pinion)
+    r2 = pitch_radius(module_m, z_gear)
+    rb2 = r2 * math.cos(pressure_angle)
+    a = r1 + r2
+    return math.sqrt(rb2 * rb2 + (a * math.sin(pressure_angle)) ** 2)
+
+
+def contact_ratio_limited(module_m: float, z1: int, z2: int, pressure_angle=PRESSURE_ANGLE) -> float:
+    """The contact ratio once the wheel's addendum is capped by the interference limit.
+
+    The standard formula assumes both profiles are full involutes. Where the pinion is short enough
+    to be undercut the wheel's tip cannot reach its standard addendum, and the path of contact is
+    shorter than the formula's - so the formula is an upper bound on what the pair can use.
+    """
+    r1 = pitch_radius(module_m, z1)
+    r2 = pitch_radius(module_m, z2)
+    rb1 = r1 * math.cos(pressure_angle)
+    ra1 = r1 + module_m
+    ra2 = min(r2 + module_m, interference_addendum_radius(module_m, z1, z2, pressure_angle))
+    a = r1 + r2
+    path = (math.sqrt(ra1 ** 2 - rb1 ** 2) + math.sqrt(ra2 ** 2 - r2 ** 2 * math.cos(pressure_angle) ** 2)
+            - a * math.sin(pressure_angle))
+    return path / (math.pi * module_m * math.cos(pressure_angle))
+
+
 def backlash_at_output(stages, backlash_rad_per_stage) -> float:
     """Lost motion at the output from backlash at every mesh, rad.
 
