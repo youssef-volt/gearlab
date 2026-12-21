@@ -105,5 +105,62 @@
    "closed_form_deg": 0.011459155902616465
   }
  ],
- "module_m": 0.002
+ "module_m": 0.002,
+ "profile_shift": {
+  "rows": [
+   {
+    "shift": 0.0,
+    "min_teeth": 14.980875913809875,
+    "undercut": true,
+    "contact": 1.5563940281643396,
+    "contact_of_unshifted": 1.5563940281643396,
+    "operating_angle_deg": 20.000000000000004,
+    "centre_mm": 48.00000000000001,
+    "centre_standard_mm": 48.0
+   },
+   {
+    "shift": 0.1,
+    "min_teeth": 13.482788322428886,
+    "undercut": true,
+    "contact": 1.516734102162652,
+    "contact_of_unshifted": 1.5563940281643396,
+    "operating_angle_deg": 20.633787370143178,
+    "centre_mm": 48.19699163831259,
+    "centre_standard_mm": 48.0
+   },
+   {
+    "shift": 0.2,
+    "min_teeth": 11.9847007310479,
+    "undercut": false,
+    "contact": 1.481048769643626,
+    "contact_of_unshifted": 1.5563940281643396,
+    "operating_angle_deg": 21.227697819282604,
+    "centre_mm": 48.38845697228801,
+    "centre_standard_mm": 48.0
+   },
+   {
+    "shift": 0.3,
+    "min_teeth": 10.486613139666911,
+    "undercut": false,
+    "contact": 1.4487481702691107,
+    "contact_of_unshifted": 1.5563940281643396,
+    "operating_angle_deg": 21.787214613469594,
+    "centre_mm": 48.575024216365314,
+    "centre_standard_mm": 48.0
+   },
+   {
+    "shift": 0.4,
+    "min_teeth": 8.988525548285924,
+    "undercut": false,
+    "contact": 1.41936935330185,
+    "contact_of_unshifted": 1.5563940281643396,
+    "operating_angle_deg": 22.31670690381982,
+    "centre_mm": 48.75720779776418,
+    "centre_standard_mm": 48.0
+   }
+  ],
+  "pinion": 12,
+  "gear": 36,
+  "shift_to_clear": 0.19897874670078564
+ }
 }

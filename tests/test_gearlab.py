@@ -114,6 +114,38 @@ check("and capping it costs the first stage 9.7% of its contact ratio, the secon
       and abs(_uc[2]["loss_pct"]) < 1e-9, [r["loss_pct"] for r in _uc])
 check("the README quotes the undercut table the code produces",
       all(line in readme for line in bench.md_undercut(_uc).splitlines() if line.startswith("|")))
+# --- the profile shift, which is how a 12-tooth pinion is cut at all ------------------------------
+_sh = bench.shift_rows()
+check("a shift of zero is the unshifted formula, on both the limit and the contact ratio",
+      abs(T.min_teeth_without_undercut(gear_teeth=36, pinion_teeth=12, profile_shift=0.0)
+          - T.min_teeth_without_undercut(gear_teeth=36, pinion_teeth=12)) < 1e-12
+      and abs(T.contact_ratio_shifted(0.002, 12, 36) - T.contact_ratio(0.002, 12, 36)) < 1e-12)
+check("the shift that clears the undercut puts the limit exactly at the pinion's own tooth count",
+      abs(T.min_teeth_without_undercut(gear_teeth=36, pinion_teeth=12,
+                                       profile_shift=T.shift_to_clear_undercut(12, 36)) - 12.0) < 1e-9,
+      T.shift_to_clear_undercut(12, 36))
+check("and that boundary is 0.199 for the 12-tooth pinion and 0.029 for the 15-tooth one",
+      abs(T.shift_to_clear_undercut(12, 36) - 0.199) < 0.002
+      and abs(T.shift_to_clear_undercut(15, 60) - 0.029) < 0.002,
+      (T.shift_to_clear_undercut(12, 36), T.shift_to_clear_undercut(15, 60)))
+check("a shift of a whole addendum takes the rack limit to nothing to cut",
+      T.min_teeth_without_undercut(gear_teeth=1000, pinion_teeth=1, profile_shift=0.9) < 2.0
+      and _raises(T.min_teeth_without_undercut, (T.PRESSURE_ANGLE, 1000, 1, 1.0)))
+check("the operating angle is the cutting angle when the shifts cancel, and solves the involute relation",
+      abs(T.operating_pressure_angle(T.PRESSURE_ANGLE, 0.3, -0.3, 12, 36) - T.PRESSURE_ANGLE) < 1e-12
+      and abs(T.involute(T.operating_pressure_angle(T.PRESSURE_ANGLE, 0.2, 0.0, 12, 36))
+              - T.involute(T.PRESSURE_ANGLE)
+              - 2.0 * math.tan(T.PRESSURE_ANGLE) * 0.2 / 48.0) < 1e-12)
+check("the shifted centre distance keeps a cos(phi) invariant, which is what a shifted pair is",
+      abs(T.operating_centre_distance(0.002, 12, 36, x1=0.3) * math.cos(
+              T.operating_pressure_angle(T.PRESSURE_ANGLE, 0.3, 0.0, 12, 36))
+          - T.centre_distance(0.002, 12, 36) * math.cos(T.PRESSURE_ANGLE)) < 1e-12)
+check("the shift costs contact ratio, monotonically, and never gives it back",
+      all(b["contact"] < a["contact"] for a, b in zip(_sh["rows"], _sh["rows"][1:]))
+      and all(r["contact"] < r["contact_of_unshifted"] for r in _sh["rows"][1:]), _sh["rows"])
+check("the README quotes the profile-shift table the code produces",
+      all(line in readme for line in bench.md_shift(_sh).splitlines() if line.startswith("|")))
+
 check("the README states the number of checks this file runs",
       ("%d checks" % (ran[0] + 1)) in readme, ran[0] + 1)
 

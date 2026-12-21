@@ -145,7 +145,7 @@ def figure():
     plt.close(fig)
 
 
-def page(ratio, back, eff, trans):
+def page(ratio, back, eff, trans, shift):
     DOCS.mkdir(exist_ok=True)
     css = ("body{font-family:system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;"
            "line-height:1.5;color:#16181d}h1{font-size:1.6rem}table{border-collapse:collapse;"
@@ -163,6 +163,13 @@ def page(ratio, back, eff, trans):
             "(15.0 and 15.4 teeth), so the wheel's addendum is capped by the interference limit and "
             "the first stage's contact ratio falls from 1.5564 to 1.4053.</p>",
             md_to_html(md_undercut(undercut_rows())),
+            "<h2>A profile shift, which is how a 12-tooth pinion is made to work</h2>",
+            "<p>The Limits said nothing here models a profile shift. A shift moves the reference line "
+            "out, so the cutter's addendum measured from the pinion is <code>h_a* - x</code> and the "
+            "undercut limit falls with it - the 12-tooth pinion needs <strong>x = %.3f</strong> to "
+            "clear its root. It is not free: the pair has to be mounted further apart, the operating "
+            "pressure angle rises and the contact ratio falls.</p>" % shift["shift_to_clear"],
+            md_to_html(md_shift(shift)),
             "<h2>Backlash</h2>",
             "<p>Lost motion at the output when every mesh has %.4f rad of backlash: <strong>%.4f "
             "deg</strong>.</p>" % (back["backlash_rad"], back["total_deg"]), md_to_html(md_backlash(back)),
@@ -256,6 +263,67 @@ def md_undercut(rows):
     return "\n".join(out)
 
 
+#: the pinion shift coefficients the profile-shift table walks
+SHIFTS = (0.0, 0.1, 0.2, 0.3, 0.4)
+
+
+def shift_rows(z_pinion=12, z_gear=36, shifts=SHIFTS):
+    """What a profile shift does to the pinion it is meant to rescue.
+
+    The Limits say the pinions are cut and nothing here models a profile shift, which is how a
+    12-tooth pinion at 20 degrees is made to work. A shift moves the reference line out, so the
+    cutter's addendum measured from the pinion is ``h_a* - x`` and the undercut limit falls with it;
+    it also moves the pair apart, so the operating pressure angle rises and the contact ratio - which
+    is measured on the base pitch and the new centre distance - falls. The table is both halves.
+    """
+    rows = []
+    x_clear = T.shift_to_clear_undercut(z_pinion, z_gear)
+    base = T.contact_ratio_shifted(MODULE, z_pinion, z_gear)
+    for x in shifts:
+        rows.append({
+            "shift": x,
+            "min_teeth": T.min_teeth_without_undercut(gear_teeth=z_gear, pinion_teeth=z_pinion,
+                                                      profile_shift=x),
+            "undercut": z_pinion < T.min_teeth_without_undercut(
+                gear_teeth=z_gear, pinion_teeth=z_pinion, profile_shift=x),
+            "contact": T.contact_ratio_shifted(MODULE, z_pinion, z_gear, x1=x),
+            "contact_of_unshifted": base,
+            "operating_angle_deg": math.degrees(
+                T.operating_pressure_angle(T.PRESSURE_ANGLE, x, 0.0, z_pinion, z_gear)),
+            "centre_mm": 1000.0 * T.operating_centre_distance(MODULE, z_pinion, z_gear, x1=x),
+            "centre_standard_mm": 1000.0 * T.centre_distance(MODULE, z_pinion, z_gear),
+        })
+    return {"rows": rows, "pinion": z_pinion, "gear": z_gear, "shift_to_clear": x_clear}
+
+
+def md_shift(rep):
+    import textwrap
+    rows = rep["rows"]
+    out = ["| pinion shift x | fewest teeth without undercut | undercut | contact ratio | of the unshifted pair | operating pressure angle | centre distance |",
+           "| ---: | ---: | :---: | ---: | ---: | ---: | ---: |"]
+    for r in rows:
+        out.append("| %.1f | %.2f | %s | %.4f | %.1f%% | %.2f deg | %.3f mm |" % (
+            r["shift"], r["min_teeth"], "yes" if r["undercut"] else "no", r["contact"],
+            100.0 * r["contact"] / r["contact_of_unshifted"], r["operating_angle_deg"],
+            r["centre_mm"]))
+    out.append("")
+    out.append(textwrap.fill(
+        "A %d-tooth pinion against a %d-tooth wheel needs a shift of %.3f to clear its undercut: that "
+        "is where the fewest-teeth column crosses %d, and the table walks past it. The shift is not "
+        "free. It takes the contact ratio from %.4f to %.4f at the boundary and to %.4f at x = 0.4, "
+        "because the pair has to be mounted %.3f mm further apart, which puts the operating pressure "
+        "angle at %.2f degrees instead of 20, and the path of contact is measured against the same "
+        "base pitch over a longer line. So the shift trades a root that cannot be cut for a contact "
+        "ratio that is smaller and a housing that is wider - which is the actual decision a designer "
+        "of a 12-tooth pinion makes, and it is a decision this repository can now put numbers on "
+        "rather than a footnote." % (
+            rep["pinion"], rep["gear"], rep["shift_to_clear"], rep["pinion"],
+            rows[0]["contact"], rows[2]["contact"], rows[-1]["contact"],
+            rows[-1]["centre_mm"] - rows[-1]["centre_standard_mm"], rows[-1]["operating_angle_deg"]),
+        width=92))
+    return "\n".join(out)
+
+
 def main():
     RES.mkdir(exist_ok=True)
     ratio = ratio_rows()
@@ -263,15 +331,20 @@ def main():
     eff = efficiency_rows()
     trans = transmission_rows()
     figure()
-    page(ratio, back, eff, trans)
+    shift = shift_rows()
+    page(ratio, back, eff, trans, shift)
     data = {"ratio": ratio, "backlash": back, "efficiency": eff, "transmission": trans,
             "module_m": MODULE}
-    (RES / "train.json").write_text(json.dumps(data, indent=1))
     replace_block("ratio", md_ratio(ratio))
     replace_block("undercut", md_undercut(undercut_rows()))
+    data["profile_shift"] = shift
+    replace_block("profile_shift", md_shift(shift))
     replace_block("backlash", md_backlash(back))
     replace_block("efficiency", md_efficiency(eff))
     replace_block("transmission", md_transmission(trans))
+    # written last: every section the README quotes has to be in the file, and the profile-shift
+    # table is computed after the block that used to be written here
+    (RES / "train.json").write_text(json.dumps(data, indent=1))
     print(md_ratio(ratio)); print(); print(md_backlash(back)); print()
     print(md_efficiency(eff)); print(); print(md_transmission(trans))
     return data

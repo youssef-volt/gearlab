@@ -63,8 +63,74 @@ def contact_ratio(module_m: float, z1: int, z2: int, pressure_angle=PRESSURE_ANG
     return path / (math.pi * module_m * math.cos(pressure_angle))
 
 
+def involute(angle_rad: float) -> float:
+    """The involute function, ``tan a - a``, which is what a shifted pair's angle is solved in."""
+    return math.tan(angle_rad) - angle_rad
+
+
+def shift_to_clear_undercut(pinion_teeth: int, gear_teeth: int,
+                            pressure_angle=PRESSURE_ANGLE) -> float:
+    """The smallest profile shift coefficient on the pinion that clears its undercut limit.
+
+    ``z_min`` is linear in ``(h_a* - x)``, so the shift that puts the limit exactly at the pinion's
+    own tooth count is ``x = 1 - z_p / z_min(x = 0)``. Negative means the pinion was never at risk.
+    """
+    bare = min_teeth_without_undercut(pressure_angle, gear_teeth, pinion_teeth)
+    return 1.0 - pinion_teeth / bare
+
+
+def operating_pressure_angle(pressure_angle=PRESSURE_ANGLE, x1: float = 0.0, x2: float = 0.0,
+                             z1: int = 1, z2: int = 1) -> float:
+    """The pressure angle a shifted pair actually runs at, rad.
+
+    Shifting the profiles apart moves the line of action, and the involute function is what relates
+    the two angles: ``inv(phi_w) = inv(phi) + 2 tan(phi) (x1 + x2) / (z1 + z2)``. It is solved here by
+    bisection rather than by a series, and with ``x1 + x2 = 0`` it returns the cutting angle, which is
+    the check on it.
+    """
+    target = involute(pressure_angle) + 2.0 * math.tan(pressure_angle) * (x1 + x2) / float(z1 + z2)
+    lo, hi = pressure_angle, 1.5
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if involute(mid) < target:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+def operating_centre_distance(module_m: float, z1: int, z2: int, pressure_angle=PRESSURE_ANGLE,
+                              x1: float = 0.0, x2: float = 0.0) -> float:
+    """The centre distance a shifted pair has to be mounted at, m: ``a cos(phi) / cos(phi_w)``."""
+    a = centre_distance(module_m, z1, z2)
+    phi_w = operating_pressure_angle(pressure_angle, x1, x2, z1, z2)
+    return a * math.cos(pressure_angle) / math.cos(phi_w)
+
+
+def contact_ratio_shifted(module_m: float, z1: int, z2: int, pressure_angle=PRESSURE_ANGLE,
+                          x1: float = 0.0, x2: float = 0.0) -> float:
+    """The contact ratio of a pair with a profile shift on either member.
+
+    A shift moves the tip radius out by ``x m`` and the centre distance out by the same amount the
+    operating angle demands, so both the path of contact and the geometry it is measured against
+    change. The base pitch does not: it is ``pi m cos(phi)`` at the cutting angle whatever the pair is
+    mounted at. At ``x1 = x2 = 0`` this is :func:`contact_ratio`, which is the check on it.
+    """
+    r1 = pitch_radius(module_m, z1)
+    r2 = pitch_radius(module_m, z2)
+    ra1 = r1 + module_m * (1.0 + x1)
+    ra2 = r2 + module_m * (1.0 + x2)
+    rb1 = r1 * math.cos(pressure_angle)
+    rb2 = r2 * math.cos(pressure_angle)
+    a_w = operating_centre_distance(module_m, z1, z2, pressure_angle, x1, x2)
+    phi_w = operating_pressure_angle(pressure_angle, x1, x2, z1, z2)
+    path = (math.sqrt(ra1 ** 2 - rb1 ** 2) + math.sqrt(ra2 ** 2 - rb2 ** 2)
+            - a_w * math.sin(phi_w))
+    return path / (math.pi * module_m * math.cos(pressure_angle))
+
+
 def min_teeth_without_undercut(pressure_angle=PRESSURE_ANGLE, gear_teeth=None,
-                               pinion_teeth=None) -> float:
+                               pinion_teeth=None, profile_shift: float = 0.0) -> float:
     """The fewest pinion teeth that mesh without undercut, for a pair of this ratio.
 
     Undercutting is the cutter taking material out of the pinion's root because the involute cannot
@@ -77,12 +143,21 @@ def min_teeth_without_undercut(pressure_angle=PRESSURE_ANGLE, gear_teeth=None,
     with ``m_G = z_gear / z_pinion``. Against a rack (``m_G`` large) it tends to 17.1, and for two
     equal wheels it gives 12.3, which is the 13 the tables give. Either argument pair is enough:
     ``gear_teeth`` and ``pinion_teeth`` set the ratio.
+
+    ``profile_shift`` is the pinion's shift coefficient, and it works the way the shift works: the
+    reference line moves out by ``x m``, so the cutter's addendum measured from the pinion is
+    ``h_a* - x`` rather than ``h_a*`` and the limit falls in proportion. A shift of 0.3 therefore
+    takes the rack limit from 17.1 teeth to 12.0, which is how a 12-tooth pinion at 20 degrees is
+    made to work at all.
     """
     if gear_teeth is None or pinion_teeth is None:
         raise ValueError("a pair needs both tooth counts")
     m_g = gear_teeth / float(pinion_teeth)
     sin2 = math.sin(pressure_angle) ** 2
-    return (2.0 / ((1.0 + 2.0 * m_g) * sin2)
+    addendum = 1.0 - profile_shift
+    if addendum <= 0.0:
+        raise ValueError("a shift of a whole addendum leaves nothing to cut")
+    return (2.0 * addendum / ((1.0 + 2.0 * m_g) * sin2)
             * (m_g + math.sqrt(m_g * m_g + (1.0 + 2.0 * m_g) * sin2)))
 
 
