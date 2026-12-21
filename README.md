@@ -1,5 +1,12 @@
 # GearLab
 
+<p align="center">
+  <img alt="python" src="https://img.shields.io/badge/python-3.10%2B-0b7285?style=flat-square">
+  <img alt="deps" src="https://img.shields.io/badge/deps-numpy%C2%B7%20matplotlib-0b7285?style=flat-square">
+  <img alt="gears" src="https://img.shields.io/badge/gears-closed%20form-1f6f43?style=flat-square">
+  <img alt="code licence" src="https://img.shields.io/badge/code%20licence-not%20chosen-6b7280?style=flat-square">
+</p>
+
 A three-stage spur gear train, 30:1 overall, and the three things the ratio does not tell you: how
 much it loses, how much it moves before it moves, and how much it wanders while it turns.
 
