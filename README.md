@@ -149,14 +149,11 @@ python3 -c "from gearlab import train; print(train.root_bending_markdown(train.r
 ```
 ```
 <!-- root_bending:start -->
-<!-- root_bending:start -->
 | pinion | shift to clear the root | root thickness, plain | shifted | thicker by | bending stress |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 12 teeth | 0.199 | 3.288 mm | 3.560 mm | +8.3% | 0.85x |
 | 15 teeth | 0.029 | 3.372 mm | 3.412 mm | +1.2% | 0.98x |
 | 20 teeth | 0.000 | 3.512 mm | 3.512 mm | +0.0% | 1.00x |
-<!-- root_bending:end -->
-<!-- root_bending:end -->
 <!-- root_bending:end -->
 ```
 

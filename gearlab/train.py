@@ -150,14 +150,12 @@ def root_bending_rows(module_m: float = 0.002, pressure_angle=PRESSURE_ANGLE):
 
 
 def root_bending_markdown(rows) -> str:
-    out = ["<!-- root_bending:start -->",
-           "| pinion | shift to clear the root | root thickness, plain | shifted | thicker by | bending stress |",
+    out = ["| pinion | shift to clear the root | root thickness, plain | shifted | thicker by | bending stress |",
            "| ---: | ---: | ---: | ---: | ---: | ---: |"]
     for r in rows:
         out.append("| %d teeth | %.3f | %.3f mm | %.3f mm | %+.1f%% | %.2fx |" % (
             r["pinion_teeth"], r["shift"], r["root_mm_plain"], r["root_mm_shifted"],
             r["root_gain_pct"], r["stress_ratio"]))
-    out.append("<!-- root_bending:end -->")
     return "\n".join(out)
 
 
