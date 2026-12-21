@@ -210,6 +210,8 @@ def undercut_rows():
     rows = []
     for z_p, z_g in T.REFERENCE:
         z_min = T.min_teeth_without_undercut(gear_teeth=z_g, pinion_teeth=z_p)
+        # the "addendum" columns are tip radii: the addendum itself is one module, and the number
+        # that the interference limit caps is where the wheel's profile ends, which is its tip
         ra_std = T.pitch_radius(MODULE, z_g) + MODULE
         ra_max = T.interference_addendum_radius(MODULE, z_p, z_g)
         std = T.contact_ratio(MODULE, z_p, z_g)
@@ -224,7 +226,7 @@ def undercut_rows():
 
 def md_undercut(rows):
     import textwrap
-    out = ["| pinion | wheel | ratio | fewest teeth without undercut | undercut | wheel addendum | capped addendum | contact ratio | once capped |",
+    out = ["| pinion | wheel | ratio | fewest teeth without interference | undercut by the rack limit | wheel tip radius | capped tip radius | contact ratio | once capped |",
            "| ---: | ---: | ---: | ---: | :---: | ---: | ---: | ---: | ---: |"]
     for r in rows:
         out.append("| %d | %d | %.2f:1 | %.2f | %s | %.3f mm | %.3f mm | %.4f | %.4f |" % (
@@ -234,14 +236,19 @@ def md_undercut(rows):
     out.append("")
     worst = min(rows, key=lambda r: r["loss_pct"])
     out.append(textwrap.fill(
-        "Two of the three pinions are below the undercut-free minimum for their own mesh: the "
+        "Two of the three pinions are below the interference minimum for their own mesh: the "
         "%d-tooth pinion needs %.1f teeth against a %d-tooth wheel and has %d, and the %d-tooth one "
-        "needs %.1f against a %d-tooth wheel and has %d. The third is clear. What that costs is in "
-        "the last two columns: the interference limit caps the wheel's addendum below the standard "
-        "module in the first two meshes, and the contact ratio the pair can actually use falls from "
-        "%.4f to %.4f - %.1f%% - in the first stage and from %.4f to %.4f in the second. The train's "
-        "contact ratios are therefore ideal-geometry numbers and an upper bound, and the first stage "
-        "is where the margin went." % (
+        "needs %.1f against a %d-tooth wheel and has %d. The third is clear. This minimum is the mesh "
+        "condition - where the wheel's tip runs past the point on the line of action where the "
+        "pinion's involute ends - and it is not the same criterion as the 17.1 teeth that a standard "
+        "rack-shaped cutter can generate without undercutting the root; that one does not depend on "
+        "the wheel at all, and 17.1 is what it is at 20 degrees. Both say the same thing about these "
+        "two pinions and neither is a substitute for the other. What the interference limit costs is "
+        "in the last columns: it caps the wheel's tip radius below its standard value in the first two "
+        "meshes, and the contact ratio computed on that capped tip falls from "
+        "%.4f to %.4f - %.1f%% - in the first stage and from %.4f to %.4f in the second. That capped "
+        "ratio is a result for this modelled geometry, not a measured effective contact ratio of a "
+        "real undercut pinion: nothing here cuts a tooth or measures one." % (
             rows[0]["pinion"], rows[0]["min_teeth"], rows[0]["gear"], rows[0]["pinion"],
             rows[1]["pinion"], rows[1]["min_teeth"], rows[1]["gear"], rows[1]["pinion"],
             rows[0]["contact"], rows[0]["contact_limited"], abs(rows[0]["loss_pct"]),

@@ -30,8 +30,8 @@ A gear pair's ratio is its tooth counts and nothing else, and a train's is the p
 <!-- ratio:end -->
 
 The contact ratios in that table are ideal-geometry numbers: two of the three pinions are below the
-undercut-free minimum for their own mesh, which the section below prices at 9.7% of the first stage's
-contact ratio. Read them as upper bounds.
+interference minimum for their own mesh, which the section below prices at 9.7% of the first stage's
+contact ratio on a capped wheel tip. Read them as upper bounds.
 
 The contact ratio is the average number of tooth pairs in mesh: above 1 the next pair picks up
 before the last one lets go, which is what makes a gear drive continuous rather than a series of
@@ -40,29 +40,44 @@ impacts. All three meshes here are above 1.5.
 ## Two of the three pinions are cut, and the contact ratio says so
 
 The contact ratio above is the standard spur formula, and the Limits say so. That formula assumes two
-full involute profiles, and a pinion short enough to undercut does not have one: the cutter takes
-material out of its root, and the wheel's tip is what has to give. The fewest teeth that mesh without
-undercut for a pair of a given ratio is
+full involute profiles, and a pinion short enough to be cut away at the root does not have one: the
+wheel's tip is then what has to give, and it is capped where the two involutes stop meshing. Two
+different thresholds decide whether that happens, and they are not interchangeable.
+
+The fewest teeth the pair can mesh without interference is
 
 `z_min = 2 / ((1 + 2 m_G) sin^2 phi) * (m_G + sqrt(m_G^2 + (1 + 2 m_G) sin^2 phi))`, with
-`m_G` the wheel's teeth over the pinion's - 17.1 against a rack at 20 degrees, 12.3 for two equal
-wheels, which is the 13 the tables give.
+`m_G` the wheel's teeth over the pinion's. It is a property of the mesh: it asks where the wheel's tip
+runs past the point on the line of action where the pinion's involute ends, so it depends on both
+wheels. Against a rack (`m_G` large) it tends to `2 / sin^2 phi` = 17.1 at 20 degrees, and for two
+equal wheels it gives 12.3, which is the 13 the tables give.
+
+The 17.1 is also the number usually quoted as the undercut limit, and there it means something else:
+the fewest teeth a standard rack-shaped cutter can generate without cutting into the root. That one
+depends on the cutter and the pressure angle and not on the wheel at all. Both criteria condemn these
+two pinions and neither substitutes for the other; the table reports the mesh one, because the mesh is
+what this package computes.
 
 <!-- undercut:start -->
-| pinion | wheel | ratio | fewest teeth without undercut | undercut | wheel addendum | capped addendum | contact ratio | once capped |
+| pinion | wheel | ratio | fewest teeth without interference | undercut by the rack limit | wheel tip radius | capped tip radius | contact ratio | once capped |
 | ---: | ---: | ---: | ---: | :---: | ---: | ---: | ---: | ---: |
 | 12 | 36 | 3.00:1 | 14.98 | yes | 38.000 mm | 37.602 mm | 1.5564 | 1.4053 |
 | 15 | 60 | 4.00:1 | 15.44 | yes | 62.000 mm | 61.943 mm | 1.6331 | 1.6096 |
 | 20 | 50 | 2.50:1 | 14.64 | no | 52.000 mm | 52.733 mm | 1.6558 | 1.6558 |
 
-Two of the three pinions are below the undercut-free minimum for their own mesh: the
-12-tooth pinion needs 15.0 teeth against a 36-tooth wheel and has 12, and the 15-tooth one
-needs 15.4 against a 60-tooth wheel and has 15. The third is clear. What that costs is in
-the last two columns: the interference limit caps the wheel's addendum below the standard
-module in the first two meshes, and the contact ratio the pair can actually use falls from
-1.5564 to 1.4053 - 9.7% - in the first stage and from 1.6331 to 1.6096 in the second. The
-train's contact ratios are therefore ideal-geometry numbers and an upper bound, and the
-first stage is where the margin went.
+Two of the three pinions are below the interference minimum for their own mesh: the 12-tooth
+pinion needs 15.0 teeth against a 36-tooth wheel and has 12, and the 15-tooth one needs 15.4
+against a 60-tooth wheel and has 15. The third is clear. This minimum is the mesh condition
+- where the wheel's tip runs past the point on the line of action where the pinion's
+involute ends - and it is not the same criterion as the 17.1 teeth that a standard rack-
+shaped cutter can generate without undercutting the root; that one does not depend on the
+wheel at all, and 17.1 is what it is at 20 degrees. Both say the same thing about these two
+pinions and neither is a substitute for the other. What the interference limit costs is in
+the last columns: it caps the wheel's tip radius below its standard value in the first two
+meshes, and the contact ratio computed on that capped tip falls from 1.5564 to 1.4053 - 9.7%
+- in the first stage and from 1.6331 to 1.6096 in the second. That capped ratio is a result
+for this modelled geometry, not a measured effective contact ratio of a real undercut
+pinion: nothing here cuts a tooth or measures one.
 <!-- undercut:end -->
 
 ## Backlash
@@ -127,10 +142,13 @@ that sum is what a designer has to hold a tolerance on.
 
 - **Geometry, not hardware.** No gear was cut, measured or run. Module, tooth counts and pressure
   angle are standard values, and the contact ratio is the standard spur formula - which assumes two
-  full involute profiles. Two of the three pinions in the reference train are below the undercut-free
-  minimum for their own mesh (12 against 15.0, 15 against 15.4), so their roots are cut away, the
-  wheel's addendum is capped by the interference limit, and the formula's numbers are upper bounds:
-  9.7% high on the first stage, 1.4% on the second. Nothing here models the tooth-root stress an
+  full involute profiles. Two of the three pinions in the reference train are below the interference
+  minimum for their own mesh (12 against 15.0, 15 against 15.4), so the wheel's tip is capped where
+  the involutes stop meshing, and the formula's numbers are upper bounds: 9.7% high on the first
+  stage, 1.4% on the second, on a contact ratio computed for that capped geometry rather than
+  measured on a real pinion. The interference minimum is not the same criterion as the 17.1 teeth a
+  standard rack-shaped cutter needs at 20 degrees to avoid undercutting the root, and the two are
+  reported apart. Nothing here models the tooth-root stress an
   undercut pinion actually has, or a profile shift, which is how a real 12-tooth pinion at 20 degrees
   is made to work.
 - **Backlash and transmission error are added as kinematics.** The train is a chain of ratios; the
