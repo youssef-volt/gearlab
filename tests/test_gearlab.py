@@ -180,6 +180,18 @@ check("the README quotes the root-bending table the code produces",
       all(line in readme for line in T.root_bending_markdown(_rb).splitlines()
           if line.startswith("|")))
 
+_spec = T.series_spectrum_rows(T.REFERENCE)
+check("a line no mesh shares is exactly the amplitude the closed form gives it",
+      abs(_spec[0]["amplitude_rad"] - 1.0) < 0.01, _spec[0])
+check("and a line two meshes share moves by more than five times with the phase between them",
+      T.series_line_amplitude(T.REFERENCE, 30.0, phase_offsets=[0.0, 0.0, 0.0])
+      > 5.0 * T.series_line_amplitude(T.REFERENCE, 30.0, phase_offsets=[0.0, math.pi, 0.0]))
+check("the README quotes the series and the collision tables",
+      all(line in readme for line in T.series_spectrum_markdown(_spec).splitlines()
+          if line.startswith("|"))
+      and all(line in readme for line in T.collision_phase_markdown(
+          T.collision_phase_rows(T.REFERENCE)).splitlines() if line.startswith("|")))
+
 check("the README states the number of checks this file runs",
       ("%d checks" % (ran[0] + 1)) in readme, ran[0] + 1)
 

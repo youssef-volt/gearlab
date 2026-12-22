@@ -348,6 +348,8 @@ def main():
     harm = harmonic_rows()
     data["harmonics"] = harm
     replace_block("harmonics", md_harmonics(harm))
+    replace_block("series", T.series_spectrum_markdown(T.series_spectrum_rows(T.REFERENCE)))
+    replace_block("collision", T.collision_phase_markdown(T.collision_phase_rows(T.REFERENCE)))
     # written last: every section the README quotes has to be in the file, and the profile-shift
     # table is computed after the block that used to be written here
     (RES / "train.json").write_text(json.dumps(data, indent=1))

@@ -302,6 +302,116 @@ def efficiency_train(stage_efficiencies) -> float:
     return eff
 
 
+def harmonic_series_error(stages, harmonics=(1, 2, 3), harmonic_amplitudes=(1.0, 0.5, 0.3),
+                         amplitude_rad: float = 1.0, phase_offsets=None,
+                         shaft_angle_rad: float = 0.0) -> float:
+    """Output transmission error when every mesh carries a harmonic series, not one sinusoid.
+
+    The Limits say one error term per mesh shows what the chain does to it and not what a measured
+    gear does: a real gear's third harmonic is not its first, and the phases here are zero. This is
+    the same chain with the series in it - mesh ``k`` carries ``sum_h a_h sin(h n_k theta_k + phi_h)``
+    at its own shaft angle - so the output is a comb with several teeth per mesh and, where two teeth
+    land on the same order, a sum whose size depends on their phases.
+    """
+    if len(harmonics) != len(harmonic_amplitudes):
+        raise ValueError("a harmonic needs an amplitude")
+    phases = phase_offsets or [0.0] * len(stages)
+    total = 0.0
+    for k, (z_driver, z_driven) in enumerate(stages):
+        angle = shaft_angle_rad
+        for z_d, z_r in stages[:k]:
+            angle *= pair_ratio(z_d, z_r)
+        downstream = 1.0
+        for z_d, z_r in stages[k + 1:]:
+            downstream *= pair_ratio(z_d, z_r)
+        for h, a in zip(harmonics, harmonic_amplitudes):
+            total += (amplitude_rad * a * downstream
+                      * math.sin(h * angle + phases[k] * h))
+    return total
+
+
+def series_line_amplitude(stages, order: float, harmonics=(1, 2, 3),
+                          harmonic_amplitudes=(1.0, 0.5, 0.3), amplitude_rad: float = 1.0,
+                          phase_offsets=None, n_samples: int = 2048) -> float:
+    """The amplitude of one line in the output error's spectrum, by projection onto that order.
+
+    The output angle is the input angle times the train's ratio, so one output revolution is
+    ``2 pi / total`` of input. The line is read the way a measured spectrum would be: project the
+    error onto ``exp(-i q phi)`` over that revolution and take twice the magnitude.
+    """
+    total = 1.0
+    for z_d, z_r in stages:
+        total *= pair_ratio(z_d, z_r)
+    span = 2.0 * math.pi / total
+    re = im = 0.0
+    for j in range(n_samples):
+        theta = span * j / n_samples
+        phi = theta * total
+        y = harmonic_series_error(stages, harmonics, harmonic_amplitudes, amplitude_rad,
+                                  phase_offsets, theta)
+        re += y * math.cos(order * phi)
+        im -= y * math.sin(order * phi)
+    return 2.0 * math.hypot(re, im) / n_samples
+
+
+def series_spectrum_rows(stages, orders=(2.5, 5.0, 10.0, 30.0, 60.0),
+                         harmonics=(1, 2, 3), harmonic_amplitudes=(1.0, 0.5, 0.3),
+                         amplitude_rad: float = 1.0, n_samples: int = 2048) -> list[dict]:
+    """The comb a harmonic series makes: every line, its size, and which meshes land on it."""
+    total = 1.0
+    for z_d, z_r in stages:
+        total *= pair_ratio(z_d, z_r)
+    rows = []
+    for q in orders:
+        sources = []
+        for k, (z_d, z_r) in enumerate(stages):
+            before = 1.0
+            for a, b in stages[:k]:
+                before *= pair_ratio(a, b)
+            for h in harmonics:
+                if abs(h * before / total - q) < 1e-9:
+                    sources.append("mesh %d, harmonic %d" % (k + 1, h))
+        amp = series_line_amplitude(stages, q, harmonics, harmonic_amplitudes, amplitude_rad,
+                                    None, n_samples)
+        rows.append({"order": q, "sources": "; ".join(sources) if sources else "-",
+                     "amplitude_rad": amp, "lines": len(sources)})
+    return rows
+
+
+def series_spectrum_markdown(rows) -> str:
+    out = ["| output order | what lands there | line amplitude |",
+           "| ---: | --- | ---: |"]
+    for r in rows:
+        out.append("| %.1f | %s | %.4f rad |" % (r["order"], r["sources"], r["amplitude_rad"]))
+    return "\n".join(out)
+
+
+def collision_phase_rows(stages, order: float = 30.0, offsets_deg=(0.0, 90.0, 180.0),
+                         harmonics=(1, 2, 3), harmonic_amplitudes=(1.0, 0.5, 0.3),
+                         amplitude_rad: float = 1.0) -> list[dict]:
+    """What the phase between two meshes does to a line where their harmonics collide.
+
+    At order 30 on this train the first mesh's fundamental and the second mesh's third harmonic land
+    on the same line. Two contributions to one line add as vectors, so the line's size is a function
+    of their relative phase - and a measured spectrum has no way to say which mesh a line came from.
+    """
+    rows = []
+    for off in offsets_deg:
+        phases = [0.0, math.radians(off), 0.0]
+        amp = series_line_amplitude(stages, order, harmonics, harmonic_amplitudes, amplitude_rad,
+                                    phases)
+        rows.append({"offset_deg": off, "line_amplitude_rad": amp})
+    return rows
+
+
+def collision_phase_markdown(rows) -> str:
+    out = ["| phase between the two meshes | line at order 30 |",
+           "| ---: | ---: |"]
+    for r in rows:
+        out.append("| %.0f deg | %.4f rad |" % (r["offset_deg"], r["line_amplitude_rad"]))
+    return "\n".join(out)
+
+
 def transmission_error(stages, amplitude_rad_per_stage, orders_per_stage, shaft_angle_rad,
                        phases=None):
     """Output transmission error from a sinusoidal error at each mesh, rad.
