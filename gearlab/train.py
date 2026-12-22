@@ -485,3 +485,90 @@ def transmission_error(stages, amplitude_rad_per_stage, orders_per_stage, shaft_
 
 #: the reference train every table uses: three stages, 3:1, 4:1 and 2.5:1, so 30:1 overall
 REFERENCE = ((12, 36), (15, 60), (20, 50))
+
+
+#: Lewis form factor Y for 20 degree full-depth involute teeth, to be used with the module:
+#: sigma = F_t / (b m Y). Shigley's Mechanical Engineering Design, Table 14-2. The lower-case
+#: y = Y / pi is the same factor for use with the circular pitch, and mixing the two is a factor of
+#: pi in the stress - which is why both are printed in the handbooks.
+LEWIS_Y_20DEG = {12: 0.245, 13: 0.261, 14: 0.277, 15: 0.290, 16: 0.296, 17: 0.303, 18: 0.309,
+                 19: 0.314, 20: 0.322, 21: 0.328, 22: 0.331, 24: 0.337, 26: 0.346, 28: 0.353,
+                 30: 0.359, 34: 0.371, 38: 0.384, 43: 0.397, 50: 0.409, 60: 0.422, 75: 0.435,
+                 100: 0.447, 150: 0.460, 300: 0.472}
+
+
+def lewis_y(teeth: int, table=None) -> float:
+    """The tabulated Lewis form factor at a tooth count, linearly interpolated between rows.
+
+    The table is a property of the profile and the pressure angle and of nothing else - not of the
+    module, not of the size - so one row serves every gear of that tooth count. Below 12 teeth it is
+    not defined, which is also where a 20 degree tooth stops existing without undercutting.
+    """
+    tab = LEWIS_Y_20DEG if table is None else table
+    if teeth in tab:
+        return tab[teeth]
+    lo = max(k for k in tab if k < teeth)
+    hi = min(k for k in tab if k > teeth)
+    frac = (teeth - lo) / float(hi - lo)
+    return tab[lo] + frac * (tab[hi] - tab[lo])
+
+
+def lewis_root_stress_pa(load_n: float, face_m: float, module_m: float, teeth: int) -> float:
+    """sigma = F_t / (b m Y): the absolute root bending stress the Limits said was not here."""
+    if face_m <= 0.0 or module_m <= 0.0:
+        raise ValueError("a face width and a module are positive")
+    return load_n / (face_m * module_m * lewis_y(teeth))
+
+
+def geometric_y(module_m: float, teeth: int, profile_shift: float = 0.0,
+                pressure_angle=PRESSURE_ANGLE) -> float:
+    """Y from this repo's own cantilever: t^2 / (6 h m), section at the critical radius.
+
+    This is the obvious way to avoid a table, and it does not work. It crosses the tabulated factor
+    at 20 teeth and is 35% optimistic at 12, where the pinion lives, so it is kept here as the
+    comparison the section reports rather than as the factor the stress is computed with.
+    """
+    t = root_thickness(module_m, teeth, profile_shift, pressure_angle)
+    r_crit = critical_radius(module_m, teeth, profile_shift, pressure_angle)
+    r_tip = pitch_radius(module_m, teeth) + module_m * (1.0 + profile_shift)
+    return t * t / (6.0 * (r_tip - r_crit) * module_m)
+
+
+def root_stress_rows(module_m: float = 0.002, face_m: float = 0.010, load_n: float = 500.0,
+                     pressure_angle=PRESSURE_ANGLE, stages=((12, 36), (15, 60), (20, 50))):
+    """The absolute root stress on each member of the reference train, plain and shifted.
+
+    The Limits said the missing piece was an absolute tooth-root stress, and named three things in
+    the way of one: the Lewis form factor, load sharing between two pairs, and the fillet
+    concentration. The factor is tabulated and is used here; the other two are still absent, so every
+    stress below is an ideal-Lewis number and a lower bound on a real gear's.
+    """
+    rows = []
+    for pinion, wheel in stages:
+        x = max(0.0, shift_to_clear_undercut(pinion, wheel, pressure_angle))
+        roles = [("pinion", pinion, 0.0), ("wheel", wheel, 0.0)]
+        if x > 0.0:
+            roles.insert(1, ("pinion, shifted", pinion, x))
+        for role, teeth, shift in roles:
+            y = lewis_y(teeth)
+            sigma = load_n / (face_m * module_m * y)
+            # the table does not know about the shift, so the shift enters the way the root-bending
+            # section already prices it: the section modulus goes as the root thickness squared
+            if shift:
+                sigma *= (root_thickness(module_m, teeth, 0.0, pressure_angle)
+                          / root_thickness(module_m, teeth, shift, pressure_angle)) ** 2
+            rows.append({"stage": "%d:%d" % (pinion, wheel), "member": role, "teeth": teeth,
+                         "shift": shift, "y": y, "y_geometric": geometric_y(
+                             module_m, teeth, shift, pressure_angle),
+                         "stress_mpa": sigma / 1e6})
+    return rows
+
+
+def root_stress_markdown(rows) -> str:
+    out = ["| stage | member | teeth | Y, tabulated | Y, this repo's cantilever | root stress at 500 N on 10 mm |",
+           "| --- | --- | ---: | ---: | ---: | ---: |"]
+    for r in rows:
+        out.append("| %s | %s%s | %d | %.3f | %.3f | %.1f MPa |" % (
+            r["stage"], r["member"], "" if not r["shift"] else " (x = %.3f)" % r["shift"],
+            r["teeth"], r["y"], r["y_geometric"], r["stress_mpa"]))
+    return "\n".join(out)

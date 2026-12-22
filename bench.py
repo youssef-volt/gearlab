@@ -176,7 +176,9 @@ def page(ratio, back, eff, trans, shift):
             "<h2>Efficiency</h2>", md_to_html(md_efficiency(eff)),
             "<h2>Transmission error</h2>",
             "<img src='transmission.png' alt='output transmission error against input shaft angle'>",
-            md_to_html(md_transmission(trans))]
+            md_to_html(md_transmission(trans)),
+            "<h2>The absolute root stress</h2>",
+            md_to_html(T.root_stress_markdown(T.root_stress_rows()))]
     (DOCS / "index.html").write_text("\n".join(html))
     import shutil
     shutil.copyfile(FIG / "transmission.png", DOCS / "transmission.png")
@@ -342,6 +344,9 @@ def main():
     roots = T.root_bending_rows()
     data["root_bending"] = roots
     replace_block("root_bending", T.root_bending_markdown(roots))
+    stress = T.root_stress_rows()
+    data["root_stress"] = stress
+    replace_block("root_stress", T.root_stress_markdown(stress))
     bal = T.balanced_shift_rows()
     replace_block("balanced_shift", T.balanced_shift_markdown(bal))
     replace_block("backlash", md_backlash(back))

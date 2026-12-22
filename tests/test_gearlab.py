@@ -210,6 +210,27 @@ check("the README quotes the balanced-shift table",
                                     "README.md")).read()
           for line in T.balanced_shift_markdown(_bal).splitlines() if line.startswith("|")))
 
+_stress = T.root_stress_rows()
+check("the Lewis factor is the table's, and it interpolates between rows",
+      abs(T.lewis_y(20) - 0.322) < 1e-12 and abs(T.lewis_y(23) - 0.334) < 1e-12,
+      (T.lewis_y(20), T.lewis_y(23)))
+check("the root stress is F_t/(b m Y): 500 N on a 10 mm face of a 2 mm module at 12 teeth",
+      abs(_stress[0]["stress_mpa"] - 500.0 / (0.010 * 0.002 * 0.245) / 1e6) < 1e-9,
+      _stress[0]["stress_mpa"])
+check("the 12-tooth pinion is the weak member of its stage, and its shift buys back the 0.85 the "
+      "root-bending section computes from the section modulus",
+      _stress[0]["stress_mpa"] > _stress[2]["stress_mpa"]
+      and abs(_stress[1]["stress_mpa"] / _stress[0]["stress_mpa"] - 0.853) < 0.01,
+      (_stress[0]["stress_mpa"], _stress[1]["stress_mpa"], _stress[2]["stress_mpa"]))
+check("the repo's own cantilever does not reproduce the table: it matches at 20 teeth and is a third "
+      "out at 12, which is why the factor is tabulated",
+      abs(_stress[6]["y_geometric"] / _stress[6]["y"] - 1.0) < 0.01
+      and _stress[0]["y_geometric"] / _stress[0]["y"] > 1.3,
+      (_stress[6]["y_geometric"] / _stress[6]["y"], _stress[0]["y_geometric"] / _stress[0]["y"]))
+check("the README quotes the root-stress table",
+      all(line in readme for line in T.root_stress_markdown(_stress).splitlines()
+          if line.startswith("|")))
+
 check("the README states the number of checks this file runs",
       ("%d checks" % (ran[0] + 1)) in readme, ran[0] + 1)
 

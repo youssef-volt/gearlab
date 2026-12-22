@@ -189,6 +189,80 @@
    "root_gain_pct": 0.0
   }
  ],
+ "root_stress": [
+  {
+   "stage": "12:36",
+   "member": "pinion",
+   "teeth": 12,
+   "shift": 0.0,
+   "y": 0.245,
+   "y_geometric": 0.33082229355820253,
+   "stress_mpa": 102.0408163265306
+  },
+  {
+   "stage": "12:36",
+   "member": "pinion, shifted",
+   "teeth": 12,
+   "shift": 0.19897874670078564,
+   "y": 0.245,
+   "y_geometric": 0.3384176572520444,
+   "stress_mpa": 87.0341044516549
+  },
+  {
+   "stage": "12:36",
+   "member": "wheel",
+   "teeth": 36,
+   "shift": 0.0,
+   "y": 0.3775,
+   "y_geometric": 0.3133851468955271,
+   "stress_mpa": 66.2251655629139
+  },
+  {
+   "stage": "15:60",
+   "member": "pinion",
+   "teeth": 15,
+   "shift": 0.0,
+   "y": 0.29,
+   "y_geometric": 0.326274113183037,
+   "stress_mpa": 86.20689655172414
+  },
+  {
+   "stage": "15:60",
+   "member": "pinion, shifted",
+   "teeth": 15,
+   "shift": 0.028722978612769623,
+   "y": 0.29,
+   "y_geometric": 0.3274460974194206,
+   "stress_mpa": 84.23244002866723
+  },
+  {
+   "stage": "15:60",
+   "member": "wheel",
+   "teeth": 60,
+   "shift": 0.0,
+   "y": 0.422,
+   "y_geometric": 0.36251223220157286,
+   "stress_mpa": 59.24170616113744
+  },
+  {
+   "stage": "20:50",
+   "member": "pinion",
+   "teeth": 20,
+   "shift": 0.0,
+   "y": 0.322,
+   "y_geometric": 0.3206502372610925,
+   "stress_mpa": 77.63975155279502
+  },
+  {
+   "stage": "20:50",
+   "member": "wheel",
+   "teeth": 50,
+   "shift": 0.0,
+   "y": 0.409,
+   "y_geometric": 0.34209522968732176,
+   "stress_mpa": 61.12469437652812
+  }
+ ],
  "harmonics": [
   {
    "stage": 1,
