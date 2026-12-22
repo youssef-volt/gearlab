@@ -192,6 +192,24 @@ check("the README quotes the series and the collision tables",
       and all(line in readme for line in T.collision_phase_markdown(
           T.collision_phase_rows(T.REFERENCE)).splitlines() if line.startswith("|")))
 
+# --- a shift on the wheel too, which keeps the centre distance -----------------------------
+_bal = T.balanced_shift_rows()
+check("a balanced shift leaves the standard centre distance where it was",
+      all(abs(r["centre_balanced_mm"] - r["centre_plain_mm"]) < 1e-9 for r in _bal),
+      [(r["centre_balanced_mm"], r["centre_plain_mm"]) for r in _bal])
+check("and the pinion-only shift does not",
+      abs(_bal[0]["centre_pinion_only_mm"] - _bal[0]["centre_plain_mm"]) > 0.3, _bal[0])
+check("the balanced contact ratio sits between the plain one and the pinion-only one",
+      _bal[0]["contact_pinion_only"] < _bal[0]["contact_balanced"] < _bal[0]["contact_plain"],
+      _bal[0])
+check("the stage that needs no shift is the control and every column is unchanged",
+      _bal[2]["shift"] == 0.0 and abs(_bal[2]["wheel_root_change_pct"]) < 1e-9
+      and abs(_bal[2]["contact_balanced"] - _bal[2]["contact_plain"]) < 1e-12, _bal[2])
+check("the README quotes the balanced-shift table",
+      all(line in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                    "README.md")).read()
+          for line in T.balanced_shift_markdown(_bal).splitlines() if line.startswith("|")))
+
 check("the README states the number of checks this file runs",
       ("%d checks" % (ran[0] + 1)) in readme, ran[0] + 1)
 

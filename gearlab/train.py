@@ -128,6 +128,53 @@ def root_thickness(module_m: float, teeth: int, profile_shift: float = 0.0,
                               profile_shift, pressure_angle)
 
 
+def balanced_shift_rows(module_m: float = 0.002, pressure_angle=PRESSURE_ANGLE,
+                        stages=((12, 36), (15, 60), (20, 50))) -> list[dict]:
+    """A shift on the wheel too, which is how a shifted pair keeps its centre distance.
+
+    The Limits say what is still not here is a shift on the wheel as well as the pinion. It is the
+    natural next question, because the sum ``x1 + x2`` is what moves the operating pressure angle and
+    therefore the centre distance: a pinion-only shift of 0.199 moves the centre 0.39 mm, and a
+    balanced pair ``x1 = -x2`` moves it nowhere, since ``x1 + x2 = 0`` and the pair runs at its
+    cutting angle. What that costs is on the wheel: its tooth is thinner by the same shift, so the
+    pinion's root is bought with the wheel's.
+
+    Each row is the same stage cut three ways: plain, with the shift only on the pinion, and balanced.
+    """
+    rows = []
+    for teeth, driven in stages:
+        x = max(0.0, shift_to_clear_undercut(teeth, driven, pressure_angle))
+        plain = contact_ratio_shifted(module_m, teeth, driven, pressure_angle, 0.0, 0.0)
+        one = contact_ratio_shifted(module_m, teeth, driven, pressure_angle, x, 0.0)
+        both = contact_ratio_shifted(module_m, teeth, driven, pressure_angle, x, -x)
+        wheel_plain = root_thickness(module_m, driven, 0.0, pressure_angle)
+        wheel_shifted = root_thickness(module_m, driven, -x, pressure_angle)
+        rows.append({"pinion_teeth": teeth, "wheel_teeth": driven, "shift": x,
+                     "contact_plain": plain, "contact_pinion_only": one, "contact_balanced": both,
+                     "centre_plain_mm": 1000.0 * operating_centre_distance(
+                         module_m, teeth, driven, pressure_angle, 0.0, 0.0),
+                     "centre_pinion_only_mm": 1000.0 * operating_centre_distance(
+                         module_m, teeth, driven, pressure_angle, x, 0.0),
+                     "centre_balanced_mm": 1000.0 * operating_centre_distance(
+                         module_m, teeth, driven, pressure_angle, x, -x),
+                     "wheel_root_plain_mm": 1000.0 * wheel_plain,
+                     "wheel_root_shifted_mm": 1000.0 * wheel_shifted,
+                     "wheel_root_change_pct": 100.0 * (wheel_shifted / wheel_plain - 1.0)})
+    return rows
+
+
+def balanced_shift_markdown(rows) -> str:
+    out = ["| stage | pinion shift | contact ratio, plain | pinion only | balanced | centre distance,"
+           " plain | pinion only | balanced | wheel root change |",
+           "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for r in rows:
+        out.append("| %d/%d | %.3f | %.3f | %.3f | %.3f | %.3f mm | %.3f mm | %.3f mm | %+.1f%% |" % (
+            r["pinion_teeth"], r["wheel_teeth"], r["shift"], r["contact_plain"],
+            r["contact_pinion_only"], r["contact_balanced"], r["centre_plain_mm"],
+            r["centre_pinion_only_mm"], r["centre_balanced_mm"], r["wheel_root_change_pct"]))
+    return "\n".join(out)
+
+
 def root_bending_rows(module_m: float = 0.002, pressure_angle=PRESSURE_ANGLE):
     """What a shift buys the root, for the two pinions that need one and the one that does not.
 

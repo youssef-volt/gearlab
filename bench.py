@@ -342,6 +342,8 @@ def main():
     roots = T.root_bending_rows()
     data["root_bending"] = roots
     replace_block("root_bending", T.root_bending_markdown(roots))
+    bal = T.balanced_shift_rows()
+    replace_block("balanced_shift", T.balanced_shift_markdown(bal))
     replace_block("backlash", md_backlash(back))
     replace_block("efficiency", md_efficiency(eff))
     replace_block("transmission", md_transmission(trans))
