@@ -231,6 +231,40 @@ check("the README quotes the root-stress table",
       all(line in readme for line in T.root_stress_markdown(_stress).splitlines()
           if line.startswith("|")))
 
+
+# --- where a mesh's efficiency comes from ------------------------------------------------------
+_mu = 0.05
+check("a frictionless mesh loses nothing, and the loss grows with the friction",
+      T.mesh_efficiency(0.0, 0.002, 12, 36) == 1.0
+      and all(T.mesh_efficiency(m, 0.002, 12, 36) > T.mesh_efficiency(m + 0.01, 0.002, 12, 36)
+              for m in (0.0, 0.02, 0.05)))
+_a, _b, _L = T.path_of_contact(0.002, 12, 36)
+_n = 20000
+_ss = [-_a + (_a + _b) * (i + 0.5) / _n for i in range(_n)]
+_mean_slide = sum(abs(s_) for s_ in _ss) * ((_a + _b) / _n) / _L
+_w1, _r1 = 100.0, T.pitch_radius(0.002, 12)
+check("the closed form is the sliding integral: the mean sliding speed over the pitch speed "
+      "reproduces it to six places",
+      abs(1.0 - _mu * (_w1 * (1.0 + 12.0 / 36.0) * _mean_slide) / (_w1 * _r1 * math.cos(T.PRESSURE_ANGLE))
+          - T.mesh_efficiency(_mu, 0.002, 12, 36)) < 1e-6,
+      T.mesh_efficiency(_mu, 0.002, 12, 36))
+check("the load, the speed and the module cancel: the same pair at twice the module has the same "
+      "efficiency, and there is no speed or load argument to give it",
+      abs(T.mesh_efficiency(_mu, 0.002, 12, 36) - T.mesh_efficiency(_mu, 0.004, 12, 36)) < 1e-15)
+_mesh = T.mesh_loss_rows()
+check("the small pinion is the worst mesh of the three, which is it sliding more over the same path",
+      _mesh[1]["mesh_efficiencies"][0] < _mesh[1]["mesh_efficiencies"][1]
+      < _mesh[1]["mesh_efficiencies"][2])
+check("and the train keeps 96.7% at a friction coefficient of 0.05 - a third of the loss the "
+      "supplied 95% row in the table above assumes - while the textbook approximation is the "
+      "pessimistic one",
+      abs(_mesh[1]["train"] - 0.9668) < 5e-4
+      and abs(_mesh[1]["loss"] / (1.0 - 0.95 ** 3) - 0.23) < 0.01
+      and all(r["textbook"][0] < r["mesh_efficiencies"][0] for r in _mesh),
+      (_mesh[1]["train"], _mesh[1]["loss"]))
+check("the README quotes the mesh-loss table",
+      all(line in readme for line in T.mesh_loss_markdown(_mesh).splitlines() if line.startswith("|")))
+
 check("the README states the number of checks this file runs",
       ("%d checks" % (ran[0] + 1)) in readme, ran[0] + 1)
 

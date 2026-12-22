@@ -145,7 +145,7 @@ def figure():
     plt.close(fig)
 
 
-def page(ratio, back, eff, trans, shift):
+def page(ratio, back, eff, trans, shift, mesh):
     DOCS.mkdir(exist_ok=True)
     css = ("body{font-family:system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;"
            "line-height:1.5;color:#16181d}h1{font-size:1.6rem}table{border-collapse:collapse;"
@@ -174,6 +174,7 @@ def page(ratio, back, eff, trans, shift):
             "<p>Lost motion at the output when every mesh has %.4f rad of backlash: <strong>%.4f "
             "deg</strong>.</p>" % (back["backlash_rad"], back["total_deg"]), md_to_html(md_backlash(back)),
             "<h2>Efficiency</h2>", md_to_html(md_efficiency(eff)),
+            "<h2>Where a mesh's efficiency comes from</h2>", md_to_html(T.mesh_loss_markdown(mesh)),
             "<h2>Transmission error</h2>",
             "<img src='transmission.png' alt='output transmission error against input shaft angle'>",
             md_to_html(md_transmission(trans)),
@@ -334,9 +335,10 @@ def main():
     trans = transmission_rows()
     figure()
     shift = shift_rows()
-    page(ratio, back, eff, trans, shift)
+    mesh = T.mesh_loss_rows()
+    page(ratio, back, eff, trans, shift, mesh)
     data = {"ratio": ratio, "backlash": back, "efficiency": eff, "transmission": trans,
-            "module_m": MODULE}
+            "module_m": MODULE, "mesh_loss": mesh}
     replace_block("ratio", md_ratio(ratio))
     replace_block("undercut", md_undercut(undercut_rows()))
     data["profile_shift"] = shift
@@ -351,6 +353,7 @@ def main():
     replace_block("balanced_shift", T.balanced_shift_markdown(bal))
     replace_block("backlash", md_backlash(back))
     replace_block("efficiency", md_efficiency(eff))
+    replace_block("mesh_loss", T.mesh_loss_markdown(mesh))
     replace_block("transmission", md_transmission(trans))
     harm = harmonic_rows()
     data["harmonics"] = harm
@@ -361,7 +364,8 @@ def main():
     # table is computed after the block that used to be written here
     (RES / "train.json").write_text(json.dumps(data, indent=1))
     print(md_ratio(ratio)); print(); print(md_backlash(back)); print()
-    print(md_efficiency(eff)); print(); print(md_transmission(trans))
+    print(md_efficiency(eff)); print(); print(T.mesh_loss_markdown(mesh)); print()
+    print(md_transmission(trans))
     print(); print(md_harmonics(harm))
     return data
 

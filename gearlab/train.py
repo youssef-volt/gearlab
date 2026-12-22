@@ -572,3 +572,85 @@ def root_stress_markdown(rows) -> str:
             r["stage"], r["member"], "" if not r["shift"] else " (x = %.3f)" % r["shift"],
             r["teeth"], r["y"], r["y_geometric"], r["stress_mpa"]))
     return "\n".join(out)
+
+
+def path_of_contact(module_m: float, z1: int, z2: int,
+                    pressure_angle=PRESSURE_ANGLE) -> tuple:
+    """The line of action as three lengths, m: pitch point to the start, to the end, and the whole.
+
+    The contact runs along the line of action from where the wheel's addendum circle crosses it to
+    where the pinion's does, and the pitch point sits between the two at the point of rolling contact.
+    ``PA = sqrt(ra2^2 - rb2^2) - r2 sin(phi)`` and ``PE = sqrt(ra1^2 - rb1^2) - r1 sin(phi)``, with
+    ``ra`` the addendum radius and ``rb`` the base radius.
+    """
+    r1 = pitch_radius(module_m, z1)
+    r2 = pitch_radius(module_m, z2)
+    ra1, ra2 = r1 + module_m, r2 + module_m
+    rb1, rb2 = r1 * math.cos(pressure_angle), r2 * math.cos(pressure_angle)
+    start = math.sqrt(ra2 ** 2 - rb2 ** 2) - r2 * math.sin(pressure_angle)
+    end = math.sqrt(ra1 ** 2 - rb1 ** 2) - r1 * math.sin(pressure_angle)
+    if start <= 0.0 or end <= 0.0:
+        raise ValueError("the teeth do not reach the line of action at this geometry")
+    return start, end, start + end
+
+
+def mesh_efficiency(mu: float, module_m: float, z1: int, z2: int,
+                    pressure_angle=PRESSURE_ANGLE) -> float:
+    """A spur mesh's efficiency from the sliding, which is where the loss is.
+
+    The teeth roll at the pitch point and slide everywhere else, and the sliding speed at a point a
+    distance ``s`` along the line of action from the pitch point is ``(w1 + w2) s``. The contact point
+    travels the line of action at a constant ``w1 rb1``, so the mean sliding speed is the integral of
+    ``|s|`` over the path divided by its length:
+
+        v_s,mean = (w1 + w2) (a^2 + b^2) / (2 L)
+
+    with ``a`` and ``b`` the distances from the pitch point to the two ends. The power lost is
+    ``mu F_n v_s,mean`` and the power transmitted is ``F_n cos(phi) w1 r1``, so
+
+        eta = 1 - mu (1 + z1/z2) (a^2 + b^2) / (2 L r1 cos(phi))
+
+    Note what is not in it: the load, the speed and the module all cancel. A Coulomb friction
+    coefficient makes a mesh's efficiency a property of its geometry and its oil, not of what it is
+    doing - which is why a gearbox's efficiency is quoted without a load.
+    """
+    if not 0.0 <= mu < 1.0:
+        raise ValueError("a friction coefficient is between nothing and one")
+    a, b, length = path_of_contact(module_m, z1, z2, pressure_angle)
+    r1 = pitch_radius(module_m, z1)
+    loss = mu * (1.0 + z1 / float(z2)) * (a ** 2 + b ** 2) / (2.0 * length * r1
+                                                            * math.cos(pressure_angle))
+    if loss >= 1.0:
+        raise ValueError("this friction coefficient loses more than the mesh transmits")
+    return 1.0 - loss
+
+
+def mesh_loss_rows(frictions=(0.02, 0.05, 0.10), stages=REFERENCE, module_m: float = 0.002,
+                   pressure_angle=PRESSURE_ANGLE) -> list:
+    """What each mesh of the reference train costs at a friction coefficient, and the train's total.
+
+    The Limits say efficiency is a number per mesh with no load or speed dependence. It is a number per
+    mesh, and the reason it has no load or speed dependence is in the formula above rather than in the
+    absence of a model: the loss and the transmitted power are both proportional to the load and to the
+    speed. What it does depend on is the geometry, which is why the 12-tooth pinion is the worst mesh in
+    the train and the 20-tooth one the best, and on the friction coefficient, which is supplied.
+    """
+    rows = []
+    for mu in frictions:
+        effs = [mesh_efficiency(mu, module_m, z1, z2, pressure_angle) for z1, z2 in stages]
+        train = efficiency_train(effs)
+        rows.append({"mu": mu, "mesh_efficiencies": effs, "train": train,
+                     "loss": 1.0 - train,
+                     "textbook": [1.0 - mu * math.pi * (1.0 / z1 + 1.0 / z2) for z1, z2 in stages]})
+    return rows
+
+
+def mesh_loss_markdown(rows, stages=REFERENCE) -> str:
+    head = ("| friction coefficient | " + " | ".join("%d:%d" % (z1, z2) for z1, z2 in stages)
+            + " | the three meshes | loss |")
+    out = [head, "| ---: | " + " | ".join("---:" for _ in stages) + " | ---: | ---: |"]
+    for r in rows:
+        out.append("| %.2f | %s | %.2f%% | %.1f%% |" % (
+            r["mu"], " | ".join("%.2f%%" % (100.0 * e) for e in r["mesh_efficiencies"]),
+            100.0 * r["train"], 100.0 * r["loss"]))
+    return "\n".join(out)
