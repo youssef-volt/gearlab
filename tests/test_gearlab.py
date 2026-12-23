@@ -297,6 +297,27 @@ check("the README quotes the load-sharing table",
 check("the README quotes the mesh-loss table",
       all(line in readme for line in T.mesh_loss_markdown(_mesh).splitlines() if line.startswith("|")))
 
+# --- the bearings the efficiency omits -------------------------------------------------------
+_paras = T.parasitic_rows()
+check("zero parasites is the meshes' product exactly, so the table adds only what it names",
+      _paras[0]["total"] == _paras[0]["meshes"] and abs(_paras[0]["total"] - 0.9668) < 5e-4,
+      _paras[0])
+check("the train's efficiency falls monotonically with the loss each shaft carries",
+      all(b["total"] < a["total"] for a, b in zip(_paras, _paras[1:])),
+      [round(r["total"], 4) for r in _paras])
+check("and it compounds over the four shafts: the loss is more than one shaft's and less than four",
+      abs(_paras[3]["total"] - _paras[0]["meshes"] * (1.0 - _paras[3]["per_shaft"]) ** 4) < 1e-12
+      and _paras[3]["per_shaft"] < _paras[3]["added"] < 4.0 * _paras[3]["per_shaft"],
+      (_paras[3]["added"], 4.0 * _paras[3]["per_shaft"]))
+# the crossover the section quotes: the parasites cost as much as the teeth just under 0.9% a shaft
+_lo = min(_paras, key=lambda r: abs(r["per_shaft"] - 0.005))
+_hi = min(_paras, key=lambda r: abs(r["per_shaft"] - 0.010))
+check("the row where the bearings cost what the teeth do is between 0.5% and 1% a shaft",
+      _lo["added_over_meshes"] < 1.0 < _hi["added_over_meshes"],
+      (_lo["added_over_meshes"], _hi["added_over_meshes"]))
+check("the README quotes the parasitic table and the paragraph that reads it",
+      T.parasitic_markdown(_paras) in readme)
+
 check("every block the generator writes has a marker pair in the README",
       all(("<!-- %s:start -->" % name) in readme and ("<!-- %s:end -->" % name) in readme
           for name in bench.BLOCKS))

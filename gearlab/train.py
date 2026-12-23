@@ -789,3 +789,72 @@ def mesh_loss_markdown(rows, stages=REFERENCE) -> str:
             r["mu"], " | ".join("%.2f%%" % (100.0 * e) for e in r["mesh_efficiencies"]),
             100.0 * r["train"], 100.0 * r["loss"]))
     return "\n".join(out)
+
+
+#: the reference train's shafts: one per gear, which is one more than its meshes
+SHAFTS = len(REFERENCE) + 1
+
+#: parasitic loss per shaft, as a fraction of the power through that shaft, for the sweep below. These
+#: are supplied rather than measured - a gearbox's bearings, seals and the oil its gears drag through
+#: are outside everything this module computes - so the range is what is offered: the bottom row is a
+#: well-lubricated rolling bearing under light load, the top is a plain bearing or a starved one, and a
+#: reader picks the row their machine sits on rather than a number this file invented.
+PARASITIC_PER_SHAFT = (0.0, 0.001, 0.0025, 0.005, 0.010, 0.020)
+
+
+def parasitic_rows(per_shaft=PARASITIC_PER_SHAFT, mu: float = 0.05, module_m: float = 0.002,
+                   stages=REFERENCE, pressure_angle=PRESSURE_ANGLE) -> list:
+    """What the bearings, seals and churning cost, which the Limits say the train's efficiency omits.
+
+    The Limits say "no bearing or seal losses and no churning: the train's efficiency is the meshes'
+    product and nothing else", and that the mesh product is 96.7% at ``mu = 0.05``. A shaft's parasites
+    are a fraction of the power through that shaft, and the power falls stage by stage, so each one
+    multiplies: the train is ``eta_mesh * (1 - p) ** shafts``. That is the whole model, and it is
+    deliberately thin - it carries no speed, no oil and no bearing size, because this module has none
+    of those and a number with a size invented behind it is worse than a sweep.
+
+    What the sweep is for is the size of the omission. Just under 0.9% per shaft on four shafts the
+    train loses as much again to its bearings, seals and churning as it loses to the teeth, and the
+    mesh-only 96.7% is an upper bound rather than the gearbox's efficiency.
+    """
+    effs = [mesh_efficiency(mu, module_m, z1, z2, pressure_angle) for z1, z2 in stages]
+    meshes = efficiency_train(effs)
+    rows = []
+    for p in per_shaft:
+        if not 0.0 <= p < 1.0:
+            raise ValueError("a parasitic loss is a fraction below one")
+        #: one shaft more than there are meshes, and it is the shafts that carry the parasites
+        total = meshes * (1.0 - p) ** (len(stages) + 1)
+        rows.append({"per_shaft": p, "meshes": meshes, "total": total, "loss": 1.0 - total,
+                     "added": meshes - total,
+                     "added_over_meshes": (meshes - total) / (1.0 - meshes) if meshes < 1.0 else 0.0,
+                     "stages_to_half": math.log(0.5) / math.log(total) if 0.0 < total < 1.0 else 0.0})
+    return rows
+
+
+def parasitic_markdown(rows, stages=REFERENCE) -> str:
+    """The sweep, and the two things it says: how much, and that it is not additive in stages."""
+    import textwrap
+    out = ["| loss per shaft | shafts | the meshes alone | the train with them | the loss they add | against the meshes' own loss | train stages to half the torque |",
+           "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for r in rows:
+        out.append("| %.2f%% | %d | %.2f%% | %.2f%% | %.2f%% | %.2fx | %.1f |" % (
+            100.0 * r["per_shaft"], len(stages) + 1, 100.0 * r["meshes"], 100.0 * r["total"],
+            100.0 * r["added"], r["added_over_meshes"], r["stages_to_half"]))
+    out.append("")
+    first, mid, last = rows[0], rows[3], rows[-1]
+    out.append(textwrap.fill(
+        "At zero the row is the meshes' product exactly - %.2f%%, the number the section above quotes - "
+        "and that is the control: the parasites are the only thing this table adds. At %.2f%% per shaft "
+        "the train keeps %.2f%% against %.2f%%, so the bearings, seals and churning cost %.2fx what the "
+        "teeth do; at %.2f%% they cost %.1fx. The compounding is why: a shaft's loss is charged to the "
+        "power through that shaft and the power falls down the train, so the four of them multiply "
+        "rather than add, and a three-stage train pays it four times where a single mesh would pay it "
+        "twice. What this file cannot tell a reader is which row their gearbox sits on. The per-shaft "
+        "loss is supplied, the range runs from a lightly loaded rolling bearing to a plain one, and the "
+        "honest reading of the mesh-only number above is that it is an upper bound on the gearbox and "
+        "not an estimate of it."
+        % (first["meshes"] * 100.0, mid["per_shaft"] * 100.0, mid["total"] * 100.0,
+           mid["meshes"] * 100.0, mid["added_over_meshes"], last["per_shaft"] * 100.0,
+           last["added_over_meshes"]), width=92))
+    return "\n".join(out)

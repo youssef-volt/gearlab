@@ -23,8 +23,8 @@ MODULE = 0.002
 #: behind it, which is how two of them sat in this file unrefreshed. The checks run this list against
 #: the README in both directions, and :func:`replace_block` refuses a name that is not in it.
 BLOCKS = ("ratio", "undercut", "profile_shift", "root_bending", "root_stress", "load_share",
-          "balanced_shift", "backlash", "efficiency", "mesh_loss", "transmission", "harmonics",
-          "series", "collision")
+          "balanced_shift", "backlash", "efficiency", "mesh_loss", "parasitic", "transmission",
+          "harmonics", "series", "collision")
 
 
 def ratio_rows():
@@ -373,6 +373,9 @@ def main():
     replace_block("backlash", md_backlash(back))
     replace_block("efficiency", md_efficiency(eff))
     replace_block("mesh_loss", T.mesh_loss_markdown(mesh))
+    paras = T.parasitic_rows()
+    data["parasitic"] = paras
+    replace_block("parasitic", T.parasitic_markdown(paras))
     replace_block("transmission", md_transmission(trans))
     harm = harmonic_rows()
     data["harmonics"] = harm
