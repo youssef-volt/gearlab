@@ -326,6 +326,28 @@ check("every marker pair in the README belongs to a block the generator writes, 
       bench.readme_blocks() == sorted(bench.BLOCKS),
       (bench.readme_blocks(), sorted(bench.BLOCKS)))
 
+
+# --- the two factors the root stress was missing -------------------------------------------------
+# both are multipliers on a stress this package already computes, so the check that matters is the
+# control: at no factor the table has to be the load-sharing section's own number.
+_factors = T.factor_rows()
+_share = T.load_share_rows()
+_control = _factors[0]
+check("at no factor the root stress is the load-sharing section's own worst member",
+      _control["fillet"] == 1.0 and _control["dynamic"] == 1.0
+      and abs(_control["worst_stress_mpa"] - max(r["stress_hpstc_mpa"] for r in _share)) < 1e-12,
+      (_control["worst_stress_mpa"], max(r["stress_hpstc_mpa"] for r in _share)))
+check("and every row's worst member is the same pinion, so the pinion is what a drawing is checked on",
+      len({(r["worst"]["stage"], r["worst"]["member"]) for r in _factors}) == 1,
+      [(r["worst"]["stage"], r["worst"]["member"]) for r in _factors])
+check("the factors multiply, so the spread is the product of the two ranges",
+      abs(max(r["factor"] for r in _factors)
+          - max(T.FILLET_FACTORS) * max(T.DYNAMIC_FACTORS)) < 1e-12,
+      max(r["factor"] for r in _factors))
+check("and the README quotes the factor table, row for row",
+      all(line in readme for line in T.factor_markdown(_factors).splitlines() if line.startswith("|")),
+      T.factor_markdown(_factors).splitlines()[2:3])
+
 check("the README states the number of checks this file runs",
       ("%d checks" % (ran[0] + 1)) in readme, ran[0] + 1)
 

@@ -709,6 +709,57 @@ def load_share_markdown(rows) -> str:
     return "\n".join(out)
 
 
+#: the two factors the root stress is missing, both supplied rather than measured: a fillet stress
+#: concentration, which multiplies the nominal bending stress at the critical section, and a dynamic
+#: factor, which multiplies the load by what a meshing pair's own vibration adds to it. The ranges are
+#: wide on purpose - the point of the table is which row a real drawing sits on, not a value picked
+#: here
+FILLET_FACTORS = (1.0, 1.2, 1.5, 1.8)
+DYNAMIC_FACTORS = (1.0, 1.3, 1.6)
+
+
+def factor_rows(fillets=FILLET_FACTORS, dynamics=DYNAMIC_FACTORS, module_m: float = 0.002,
+                face_m: float = 0.010, load_n: float = 500.0, pressure_angle=PRESSURE_ANGLE,
+                stages=REFERENCE) -> list:
+    """The root stress with the two factors the Limits say it is missing, swept rather than chosen.
+
+    The load-sharing section ends by saying what its number still lacks: "the fillet stress
+    concentration, which multiplies it back up, and any dynamic or overload factor, so it is a lower
+    bound". Both are multipliers on a stress this package already computes, so what there is to say
+    about them is how far they move it and where a real drawing sits - not a value, because neither is
+    measured here. The 1.0 row is the control: at no factor the table has to reproduce the
+    load-sharing section's own numbers, or the two readings are not the same stress.
+
+    The fillet factor multiplies the nominal stress at the critical section; the dynamic factor
+    multiplies the load, which is the same thing on a linear model. That is why the two are reported
+    as a product, and why the section says so rather than implying they act differently here.
+    """
+    base = load_share_rows(module_m=module_m, face_m=face_m, load_n=load_n,
+                           pressure_angle=pressure_angle, stages=stages)
+    rows = []
+    for fillet in fillets:
+        for dynamic in dynamics:
+            members = [{"stage": r["stage"], "member": r["member"], "teeth": r["teeth"],
+                        "stress_mpa": r["stress_hpstc_mpa"] * fillet * dynamic,
+                        "nominal_mpa": r["stress_hpstc_mpa"]} for r in base]
+            worst = max(members, key=lambda m: m["stress_mpa"])
+            rows.append({"fillet": fillet, "dynamic": dynamic, "factor": fillet * dynamic,
+                         "members": members, "worst": worst,
+                         "worst_stress_mpa": worst["stress_mpa"],
+                         "worst_nominal_mpa": worst["nominal_mpa"]})
+    return rows
+
+
+def factor_markdown(rows) -> str:
+    out = ["| fillet factor | dynamic factor | the two together | worst root stress | nominal, at no factor | which member |",
+           "| ---: | ---: | ---: | ---: | ---: | --- |"]
+    for r in rows:
+        out.append("| %.1f | %.1f | %.2f | %.1f MPa | %.1f MPa | %s %s |"
+                   % (r["fillet"], r["dynamic"], r["factor"], r["worst_stress_mpa"],
+                      r["worst_nominal_mpa"], r["worst"]["stage"], r["worst"]["member"]))
+    return "\n".join(out)
+
+
 def path_of_contact(module_m: float, z1: int, z2: int,
                     pressure_angle=PRESSURE_ANGLE) -> tuple:
     """The line of action as three lengths, m: pitch point to the start, to the end, and the whole.
