@@ -2,6 +2,7 @@
 import json
 import math
 import pathlib
+import re
 
 import matplotlib
 matplotlib.use("Agg")
@@ -16,6 +17,14 @@ FIG = ROOT / "figures"
 DOCS = ROOT / "docs"
 
 MODULE = 0.002
+
+#: Every README block this generator owns. A name listed here and missing from the README is a section
+#: that writes nothing and passes; a block in the README that is not listed here is a table with no code
+#: behind it, which is how two of them sat in this file unrefreshed. The checks run this list against
+#: the README in both directions, and :func:`replace_block` refuses a name that is not in it.
+BLOCKS = ("ratio", "undercut", "profile_shift", "root_bending", "root_stress", "load_share",
+          "balanced_shift", "backlash", "efficiency", "mesh_loss", "transmission", "harmonics",
+          "series", "collision")
 
 
 def ratio_rows():
@@ -196,14 +205,21 @@ def md_to_html(md):
     return "".join(out)
 
 
+def readme_blocks():
+    """The block names the README actually carries, so the list above can be checked both ways."""
+    return sorted(set(re.findall(r"<!-- ([a-z_]+):start -->", (ROOT / "README.md").read_text())))
+
+
 def replace_block(name, text):
     path = ROOT / "README.md"
     if not path.exists():
         return
+    if name not in BLOCKS:
+        raise KeyError("%r is not a block this generator owns" % name)
     src = path.read_text()
     start, end = "<!-- %s:start -->" % name, "<!-- %s:end -->" % name
     if start not in src or end not in src:
-        return
+        raise KeyError("the README has no %r block to write" % name)
     i = src.index(start) + len(start)
     j = src.index(end)
     path.write_text(src[:i] + "\n" + text.strip() + "\n" + src[j:])
@@ -349,6 +365,9 @@ def main():
     stress = T.root_stress_rows()
     data["root_stress"] = stress
     replace_block("root_stress", T.root_stress_markdown(stress))
+    share = T.load_share_rows()
+    data["load_share"] = share
+    replace_block("load_share", T.load_share_markdown(share))
     bal = T.balanced_shift_rows()
     replace_block("balanced_shift", T.balanced_shift_markdown(bal))
     replace_block("backlash", md_backlash(back))

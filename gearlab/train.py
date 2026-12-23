@@ -534,6 +534,22 @@ def geometric_y(module_m: float, teeth: int, profile_shift: float = 0.0,
     return t * t / (6.0 * (r_tip - r_crit) * module_m)
 
 
+def lewis_stress_pa(load_n: float, face_m: float, module_m: float, teeth: int,
+                    profile_shift: float = 0.0, pressure_angle=PRESSURE_ANGLE) -> float:
+    """The Lewis root stress, with the shift priced as the section modulus it buys.
+
+    ``sigma = F_t / (b m Y)`` with the tabulated factor, and the shift enters the way the root-bending
+    section already prices it: the section modulus goes as the root thickness squared, so the stress
+    goes as its inverse. Both stress tables call this, so the tip column of the load-sharing table and
+    the stress column of the table above cannot drift apart.
+    """
+    sigma = load_n / (face_m * module_m * lewis_y(teeth))
+    if profile_shift:
+        sigma *= (root_thickness(module_m, teeth, 0.0, pressure_angle)
+                  / root_thickness(module_m, teeth, profile_shift, pressure_angle)) ** 2
+    return sigma
+
+
 def root_stress_rows(module_m: float = 0.002, face_m: float = 0.010, load_n: float = 500.0,
                      pressure_angle=PRESSURE_ANGLE, stages=((12, 36), (15, 60), (20, 50))):
     """The absolute root stress on each member of the reference train, plain and shifted.
@@ -551,12 +567,7 @@ def root_stress_rows(module_m: float = 0.002, face_m: float = 0.010, load_n: flo
             roles.insert(1, ("pinion, shifted", pinion, x))
         for role, teeth, shift in roles:
             y = lewis_y(teeth)
-            sigma = load_n / (face_m * module_m * y)
-            # the table does not know about the shift, so the shift enters the way the root-bending
-            # section already prices it: the section modulus goes as the root thickness squared
-            if shift:
-                sigma *= (root_thickness(module_m, teeth, 0.0, pressure_angle)
-                          / root_thickness(module_m, teeth, shift, pressure_angle)) ** 2
+            sigma = lewis_stress_pa(load_n, face_m, module_m, teeth, shift, pressure_angle)
             rows.append({"stage": "%d:%d" % (pinion, wheel), "member": role, "teeth": teeth,
                          "shift": shift, "y": y, "y_geometric": geometric_y(
                              module_m, teeth, shift, pressure_angle),
@@ -571,6 +582,130 @@ def root_stress_markdown(rows) -> str:
         out.append("| %s | %s%s | %d | %.3f | %.3f | %.1f MPa |" % (
             r["stage"], r["member"], "" if not r["shift"] else " (x = %.3f)" % r["shift"],
             r["teeth"], r["y"], r["y_geometric"], r["stress_mpa"]))
+    return "\n".join(out)
+
+
+def pair_path(module_m: float, z1: int, z2: int, pressure_angle=PRESSURE_ANGLE,
+              x1: float = 0.0, x2: float = 0.0) -> tuple:
+    """The line of action as two distances from the pitch point to its ends, m.
+
+    ``start`` runs from the operating pitch point toward the wheel's tip and ``end`` toward the
+    pinion's. Each is ``sqrt(ra^2 - rb^2) - rb tan(phi_w)``, and the shift enters twice: it moves the
+    tip out by ``x m`` and it moves the operating angle. The base pitch does not move with it, which
+    is what makes the load-sharing stretch below a difference of the two.
+
+    The wheel's tip is capped by the interference limit here as it is everywhere else in this file, so
+    the path is the one the pair can actually use rather than the full-involute one. The cap is written
+    against the operating geometry - ``sqrt(rb2^2 + (a_w sin phi_w)^2)``, the tangent point on the
+    pinion's base circle - because a shift moves it: at ``x = 0`` it is
+    :func:`interference_addendum_radius` exactly, and a shifted pinion relieves it, which is half of
+    what the shift is for.
+    """
+    r1 = pitch_radius(module_m, z1)
+    r2 = pitch_radius(module_m, z2)
+    rb1 = r1 * math.cos(pressure_angle)
+    rb2 = r2 * math.cos(pressure_angle)
+    phi_w = operating_pressure_angle(pressure_angle, x1, x2, z1, z2)
+    tan_w = math.tan(phi_w)
+    a_w = operating_centre_distance(module_m, z1, z2, pressure_angle, x1, x2)
+    ra1 = r1 + module_m * (1.0 + x1)
+    ra2 = min(r2 + module_m * (1.0 + x2),
+              math.sqrt(rb2 ** 2 + (a_w * math.sin(phi_w)) ** 2))
+    start = math.sqrt(ra2 ** 2 - rb2 ** 2) - rb2 * tan_w
+    end = math.sqrt(ra1 ** 2 - rb1 ** 2) - rb1 * tan_w
+    if start <= 0.0 or end <= 0.0:
+        raise ValueError("the teeth do not reach the line of action at this geometry")
+    return start, end
+
+
+def single_pair_length(module_m: float, z1: int, z2: int, pressure_angle=PRESSURE_ANGLE,
+                       x1: float = 0.0, x2: float = 0.0) -> float:
+    """The stretch of the line of action over which one pair carries everything, m.
+
+    A pair is in contact from the start of the path to its end, and the next pair is one base pitch
+    behind it. The two-pair stretches are the ones where the trailing pair is on the path, so the
+    single-pair stretch is the whole path minus a base pitch, measured from the far end:
+    ``2 p_b - Z``. It is positive exactly while the contact ratio is between one and two, and at a
+    contact ratio of one it vanishes - which is the check on it.
+    """
+    start, end = pair_path(module_m, z1, z2, pressure_angle, x1, x2)
+    base_pitch = math.pi * module_m * math.cos(pressure_angle)
+    return 2.0 * base_pitch - (start + end)
+
+
+def hpstc_radii(module_m: float, z1: int, z2: int, pressure_angle=PRESSURE_ANGLE,
+                x1: float = 0.0, x2: float = 0.0) -> tuple:
+    """The radius on each member where it first carries the whole load, m: ``(pinion, wheel)``.
+
+    The pinion takes the whole load from the point one base pitch before the end of contact - where
+    the pair behind it leaves at the wheel's tip - and the wheel from one base pitch after the start.
+    The contact point sits a distance ``s`` from the operating pitch point along the line of action,
+    which is ``rb tan(phi_w)`` out from the tangent point, so its radius is
+    ``sqrt(rb^2 + (rb tan(phi_w) + s)^2)``. Both points are below the tip, which is the whole reason
+    for computing them: the tip is where a Lewis stress puts the load and where the mesh does not.
+    """
+    start, end = pair_path(module_m, z1, z2, pressure_angle, x1, x2)
+    base_pitch = math.pi * module_m * math.cos(pressure_angle)
+    tan_w = math.tan(operating_pressure_angle(pressure_angle, x1, x2, z1, z2))
+    r1 = pitch_radius(module_m, z1)
+    r2 = pitch_radius(module_m, z2)
+    rb1 = r1 * math.cos(pressure_angle)
+    rb2 = r2 * math.cos(pressure_angle)
+    s1 = base_pitch - start
+    s2 = base_pitch - end
+    if s1 <= 0.0 or s2 <= 0.0:
+        raise ValueError("no single-pair contact at this geometry")
+    return (math.sqrt(rb1 ** 2 + (rb1 * tan_w + s1) ** 2),
+            math.sqrt(rb2 ** 2 + (rb2 * tan_w + s2) ** 2))
+
+
+def load_share_rows(module_m: float = 0.002, face_m: float = 0.010, load_n: float = 500.0,
+                    pressure_angle=PRESSURE_ANGLE, stages=REFERENCE) -> list:
+    """The root stress with the load where the mesh puts it: the HPSTC, not the tip.
+
+    The Limits name load sharing between the two pairs in contact as one of the things the absolute
+    stress does not have. This is that piece. The bending moment at the critical section from a load
+    at radius ``r`` carrying the same torque is ``T (r - r_crit) / r`` - the tangential force falls as
+    the radius rises - so the ratio to the tip load's moment is ``[(r_hp - r_crit)/r_hp] /
+    [(r_tip - r_crit)/r_tip]``, and the HPSTC stress is the tip stress times that ratio. What is still
+    missing from it is the fillet stress concentration, which multiplies it back up, and any dynamic
+    or overload factor.
+    """
+    rows = []
+    for pinion, wheel in stages:
+        x = max(0.0, shift_to_clear_undercut(pinion, wheel, pressure_angle))
+        r_hp_pinion, r_hp_wheel = hpstc_radii(module_m, pinion, wheel, pressure_angle)
+        contact = contact_ratio_shifted(module_m, pinion, wheel, pressure_angle)
+        capped = contact_ratio_limited(module_m, pinion, wheel, pressure_angle)
+        stretch = single_pair_length(module_m, pinion, wheel, pressure_angle)
+        members = [("pinion", pinion, 0.0, r_hp_pinion), ("wheel", wheel, 0.0, r_hp_wheel)]
+        if x > 0.0:
+            r_hp_shifted = hpstc_radii(module_m, pinion, wheel, pressure_angle, x, 0.0)[0]
+            members.insert(1, ("pinion, shifted", pinion, x, r_hp_shifted))
+        for role, teeth, shift, r_hp in members:
+            r_tip = pitch_radius(module_m, teeth) + module_m * (1.0 + shift)
+            r_crit = critical_radius(module_m, teeth, shift, pressure_angle)
+            if not r_crit < r_hp < r_tip:
+                raise ValueError("the HPSTC is not between the critical section and the tip")
+            sigma_tip = lewis_stress_pa(load_n, face_m, module_m, teeth, shift, pressure_angle)
+            ratio = ((r_hp - r_crit) / r_hp) / ((r_tip - r_crit) / r_tip)
+            rows.append({"stage": "%d:%d" % (pinion, wheel), "member": role, "teeth": teeth,
+                         "shift": shift, "contact": contact, "capped": capped,
+                         "stretch_mm": 1000.0 * stretch,
+                         "r_tip_mm": 1000.0 * r_tip, "r_hpstc_mm": 1000.0 * r_hp,
+                         "moment_ratio": ratio, "stress_tip_mpa": sigma_tip / 1e6,
+                         "stress_hpstc_mpa": sigma_tip * ratio / 1e6})
+    return rows
+
+
+def load_share_markdown(rows) -> str:
+    out = ["| stage | member | teeth | contact ratio, capped | single-pair stretch | tip radius | HPSTC radius | stress, load at the tip | at the HPSTC |",
+           "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for r in rows:
+        out.append("| %s | %s%s | %d | %.3f | %.2f mm | %.2f mm | %.2f mm | %.1f MPa | %.1f MPa |" % (
+            r["stage"], r["member"], "" if not r["shift"] else " (x = %.3f)" % r["shift"],
+            r["teeth"], r["capped"], r["stretch_mm"], r["r_tip_mm"], r["r_hpstc_mm"],
+            r["stress_tip_mpa"], r["stress_hpstc_mpa"]))
     return "\n".join(out)
 
 

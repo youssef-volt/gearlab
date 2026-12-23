@@ -262,8 +262,48 @@ check("and the train keeps 96.7% at a friction coefficient of 0.05 - a third of 
       and abs(_mesh[1]["loss"] / (1.0 - 0.95 ** 3) - 0.23) < 0.01
       and all(r["textbook"][0] < r["mesh_efficiencies"][0] for r in _mesh),
       (_mesh[1]["train"], _mesh[1]["loss"]))
+# the load is not at the tip: where the mesh actually puts its worst point, and the geometry it is at
+_share = T.load_share_rows()
+for _z1, _z2 in T.REFERENCE:
+    _start, _end = T.pair_path(0.002, _z1, _z2)
+    _tan = math.tan(T.operating_pressure_angle(T.PRESSURE_ANGLE, 0.0, 0.0, _z1, _z2))
+    _rb = T.pitch_radius(0.002, _z1) * math.cos(T.PRESSURE_ANGLE)
+    check("the HPSTC radius formula lands on the tip at the end of contact, %d:%d" % (_z1, _z2),
+          abs(math.sqrt(_rb ** 2 + (_rb * _tan + _end) ** 2)
+              - (T.pitch_radius(0.002, _z1) + 0.002)) < 1e-12)
+check("the single-pair stretch is 2 p_b - Z, so it vanishes at a contact ratio of one",
+      all(abs(T.single_pair_length(0.002, z1, z2)
+              / (math.pi * 0.002 * math.cos(T.PRESSURE_ANGLE))
+              - (2.0 - T.contact_ratio_limited(0.002, z1, z2))) < 1e-12
+          for z1, z2 in T.REFERENCE))
+check("every stage of the reference train has a stretch where one pair carries the load",
+      all(T.single_pair_length(0.002, z1, z2) > 0.0 for z1, z2 in T.REFERENCE))
+check("every HPSTC is between the pitch circle and the tip",
+      all(T.pitch_radius(0.002, r["teeth"]) < r["r_hpstc_mm"] / 1000.0 < r["r_tip_mm"] / 1000.0
+          for r in _share))
+check("the load at the HPSTC bends the root less than the load at the tip, in every row",
+      all(r["stress_hpstc_mpa"] < r["stress_tip_mpa"] for r in _share),
+      [(r["stress_tip_mpa"], r["stress_hpstc_mpa"]) for r in _share])
+check("the tip column of the load-sharing table is the stress column of the table above it",
+      all(abs(a["stress_tip_mpa"] - b["stress_mpa"]) < 1e-9
+          for a, b in zip(_share, T.root_stress_rows())))
+check("the root stress scales with the load, at the tip and at the HPSTC alike",
+      all(abs(b["stress_hpstc_mpa"] - 2.0 * a["stress_hpstc_mpa"]) < 1e-9
+          for a, b in zip(_share, T.load_share_rows(load_n=1000.0))))
+check("the README quotes the load-sharing table",
+      all(line in readme for line in T.load_share_markdown(_share).splitlines()
+          if line.startswith("|")))
+
 check("the README quotes the mesh-loss table",
       all(line in readme for line in T.mesh_loss_markdown(_mesh).splitlines() if line.startswith("|")))
+
+check("every block the generator writes has a marker pair in the README",
+      all(("<!-- %s:start -->" % name) in readme and ("<!-- %s:end -->" % name) in readme
+          for name in bench.BLOCKS))
+check("every marker pair in the README belongs to a block the generator writes, so a table cannot sit "
+      "there with no code behind it",
+      bench.readme_blocks() == sorted(bench.BLOCKS),
+      (bench.readme_blocks(), sorted(bench.BLOCKS)))
 
 check("the README states the number of checks this file runs",
       ("%d checks" % (ran[0] + 1)) in readme, ran[0] + 1)
