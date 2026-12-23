@@ -352,3 +352,37 @@ check("the README states the number of checks this file runs",
       ("%d checks" % (ran[0] + 1)) in readme, ran[0] + 1)
 
 print("\nall %d checks passed" % ran[0])
+
+
+def test_the_material_table_is_the_factor_table_inverted():
+    """The allowable each member would need, and which supplied steel band covers it.
+
+    Two things have to hold for the section to be the factor section turned round rather than a second
+    opinion: at a safety factor of 1.0 the requirement is that section's own worst stress, and the
+    pinion's shift buys the same fraction here that it buys there - a multiplier cannot change a ratio.
+    """
+    from gearlab import train as T
+    factors = T.factor_rows()
+    worst = max(factors, key=lambda r: r["worst_stress_mpa"])
+    rows = T.material_rows()
+    plain = [r for r in rows if r["safety_factor"] == 1.0][0]
+    # the control: no safety factor is the factor section's own worst row, to the last bit
+    assert abs(plain["stress_mpa"] - worst["worst_stress_mpa"]) < 1e-9
+    assert plain["fillet"] == worst["fillet"] and plain["dynamic"] == worst["dynamic"]
+    # and the requirement is that stress times the factor, row by row
+    for r in rows:
+        assert abs(r["required_mpa"] - r["stress_mpa"] * r["safety_factor"]) < 1e-9
+    # the shift's gain is the load-sharing section's own, not a second number
+    share = T.load_share_rows()
+    stage = [r for r in share if r["stage"] == plain["stage"]]
+    base = [r for r in stage if r["member"] == "pinion"][0]["stress_hpstc_mpa"]
+    shifted = [r for r in stage if r["member"] == "pinion, shifted"][0]["stress_hpstc_mpa"]
+    assert abs(plain["shift_ratio"] - shifted / base) < 1e-12
+    assert 0.15 < (1.0 - plain["shift_ratio"]) < 0.25, plain["shift_ratio"]
+    # the through-hardened floor covers a factor of 1.5 and not 2.0: the table says something
+    by_sf = {r["safety_factor"]: r for r in rows}
+    assert by_sf[1.5]["bands"][0]["covers"] is True
+    assert by_sf[2.0]["bands"][0]["covers"] is False
+    assert all(r["bands"][1]["covers"] for r in rows)
+    # and the README quotes the table it prints
+    assert T.material_markdown(rows) in readme

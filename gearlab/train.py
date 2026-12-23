@@ -750,6 +750,96 @@ def factor_rows(fillets=FILLET_FACTORS, dynamics=DYNAMIC_FACTORS, module_m: floa
     return rows
 
 
+#: the two gear steels this section places the stress against, as a supplied band of permissible
+#: bending stress, MPa. ISO 6336-5's sigma_Flim for the two classes, rounded: a through-hardened alloy
+#: steel runs 300-400 and a case-carburised one 800-1200. Supplied, not computed - this package has no
+#: material model, no heat treatment and no hardness.
+STEEL_BANDS = (("through-hardened alloy", 300.0, 400.0), ("case-carburised", 800.0, 1200.0))
+
+
+def material_rows(safety_factors=(1.0, 1.5, 2.0, 3.0), fillet: float = 1.8, dynamic: float = 1.6,
+                  module_m: float = 0.002, face_m: float = 0.010, load_n: float = 500.0,
+                  pressure_angle=PRESSURE_ANGLE, stages=REFERENCE, bands=STEEL_BANDS) -> list:
+    """The allowable each member would need, and which supplied steel band covers it.
+
+    The Limits end with "this repository has no allowable, so the table says what the tooth carries and
+    not whether it survives". Inverting the question is the honest way to put a material there without
+    inventing a part: for a stated safety factor the permissible bending stress is the stress times
+    that factor, and what a reader can act on is which of the two common gear steels covers it.
+
+    Two controls. At a safety factor of 1.0 the requirement must be the factor section's own worst
+    stress, or the two readings are not the same stress. And the pinion's shift must buy the same
+    fraction here that it buys there, because a multiplier on a stress cannot change the ratio of two
+    stresses - so the shifted column is the plain one times the root-bending section's own ratio, and
+    the two sections cannot drift apart.
+
+    What this still does not answer is contact: pitting and scuffing have their own allowables and
+    their own stresses, and this package computes neither, so a gear that passes here in bending can
+    still fail at the flank.
+    """
+    base = load_share_rows(module_m=module_m, face_m=face_m, load_n=load_n,
+                           pressure_angle=pressure_angle, stages=stages)
+    worst = max(base, key=lambda r: r["stress_hpstc_mpa"])
+    nominal = worst["stress_hpstc_mpa"]
+    # the shifted pinion is its own member in the table above, so the ratio comes from there and not
+    # from the root section's own modulus ratio: the shift moves the contact point as well as thickening
+    # the root, and this package already prices both in the HPSTC stress.
+    ratio = 1.0
+    for r in base:
+        if r["stage"] == worst["stage"] and r["member"] == "pinion, shifted":
+            ratio = r["stress_hpstc_mpa"] / nominal
+    rows = []
+    for sf in safety_factors:
+        stress = nominal * fillet * dynamic
+        shifted = stress * ratio
+        row = {"safety_factor": sf, "fillet": fillet, "dynamic": dynamic,
+               "factor": fillet * dynamic, "member": worst["member"], "stage": worst["stage"],
+               "teeth": worst["teeth"], "stress_mpa": stress, "stress_shifted_mpa": shifted,
+               "required_mpa": stress * sf, "required_shifted_mpa": shifted * sf,
+               "shift_ratio": ratio, "bands": []}
+        for name, lo, hi in bands:
+            row["bands"].append({"name": name, "lo_mpa": lo, "hi_mpa": hi,
+                                 "covers": lo >= stress * sf,
+                                 "covers_shifted": lo >= shifted * sf,
+                                 "margin": lo / (stress * sf),
+                                 "max_safety": lo / stress})
+        rows.append(row)
+    return rows
+
+
+def material_markdown(rows) -> str:
+    import textwrap
+    b0 = rows[0]["bands"]
+    head = ["| safety factor | worst root stress | allowable needed | %s, %.0f MPa floor | covered? | %s, %.0f MPa floor | covered? |"
+            % (b0[0]["name"], b0[0]["lo_mpa"], b0[1]["name"], b0[1]["lo_mpa"]),
+            "| ---: | ---: | ---: | ---: | :--- | ---: | :--- |"]
+    out = list(head)
+    for r in rows:
+        a, b = r["bands"]
+        out.append("| %.1f | %.1f MPa | %.0f MPa | %.2fx | %s | %.2fx | %s |" % (
+            r["safety_factor"], r["stress_mpa"], r["required_mpa"], a["margin"],
+            "yes" if a["covers"] else "no", b["margin"], "yes" if b["covers"] else "no"))
+    out.append("")
+    first, last = rows[0], rows[-1]
+    a0 = first["bands"][0]
+    out.append(textwrap.fill(
+        "The worst member is the %s of %s at every row, and the stress is the load-sharing number with "
+        "the fillet and dynamic factors at %.1f and %.1f, the top of the sweep in the section above. At "
+        "a safety factor of 1.0 the requirement is %.1f MPa, which is that section's own worst stress - "
+        "the control. A through-hardened alloy steel's %.0f MPa floor covers it up to a safety factor of "
+        "%.2f, and %.0f MPa is the most it can be asked for at any safety factor; a case-carburised "
+        "steel covers every row here by a factor of %.1f. So bending does not need the case at the safety "
+        "factors a gear design usually asks for - a through-hardened steel is enough up to %.2f and the "
+        "case is only needed above it - and the pinion's shift buys %.0f%% of the requirement back "
+        "(%.1f MPa against %.1f at a factor of %.1f) without touching the ratio the section above "
+        "reports." % (
+            first["member"], first["stage"], first["fillet"], first["dynamic"], first["required_mpa"],
+            a0["lo_mpa"], a0["max_safety"], a0["hi_mpa"], first["bands"][1]["margin"],
+            a0["max_safety"], 100.0 * (1.0 - first["shift_ratio"]),
+            first["required_shifted_mpa"], first["required_mpa"], first["safety_factor"]), width=92))
+    return "\n".join(out)
+
+
 def factor_markdown(rows) -> str:
     out = ["| fillet factor | dynamic factor | the two together | worst root stress | nominal, at no factor | which member |",
            "| ---: | ---: | ---: | ---: | ---: | --- |"]

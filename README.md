@@ -572,8 +572,56 @@ row: what the shift buys, it buys whatever the factors turn out to be.
 What is supplied rather than measured is the whole of it. The fillet factor belongs to the fillet
 radius, the cutter and the material, and the dynamic factor to the pair's own vibration and how it is
 mounted; neither is measured here, so the table is the range rather than a value and the row is the
-reader's to pick. What it does not do is put a material next to the stress: there is no allowable in
-this repository, so the table says what the tooth carries and not whether it survives.
+reader's to pick. What this section did not do was put a material next to the stress - the table said
+what the tooth carries and not whether it survives. The section below does that by turning the
+question round.
+
+## The material the tooth would need, and which steel covers it
+
+The Limits ended this line of work by saying there is no allowable in the repository. There is no
+material model here either, and inventing one would be worse than the gap: what can be done honestly
+is to invert the question. For a stated safety factor the permissible bending stress is the stress
+times that factor, so each row of the table above becomes a requirement on the steel rather than a
+verdict from it - and the requirement can be placed against a supplied band for the two gear steels
+that cover almost everything in this size class.
+
+The bands are supplied, not computed: ISO 6336-5's permissible bending stresses for a through-hardened
+alloy steel, 300 to 400 MPa, and for a case-carburised one, 800 to 1200. The stress is the worst
+member at the top of the factor sweep, which is the conservative end of that range rather than a
+typical drawing. Two controls hold the table to the sections above: at a safety factor of 1.0 the
+requirement has to be the factor section's own 172.3 MPa, and the pinion's shift has to buy the same
+19% here that it buys there, because a multiplier on a stress cannot change the ratio of two stresses.
+
+```bash
+python3 -c "from gearlab import train; print(train.material_markdown(train.material_rows()))"
+```
+```
+| safety factor | worst root stress | allowable needed | through-hardened alloy, 300 MPa floor | covered? | case-carburised, 800 MPa floor | covered? |
+| ---: | ---: | ---: | ---: | :--- | ---: | :--- |
+| 1.0 | 172.3 MPa | 172 MPa | 1.74x | yes | 4.64x | yes |
+| 1.5 | 172.3 MPa | 259 MPa | 1.16x | yes | 3.09x | yes |
+| 2.0 | 172.3 MPa | 345 MPa | 0.87x | no | 2.32x | yes |
+| 3.0 | 172.3 MPa | 517 MPa | 0.58x | no | 1.55x | yes |
+
+The worst member is the pinion of 12:36 at every row, and the stress is the load-sharing
+number with the fillet and dynamic factors at 1.8 and 1.6, the top of the sweep in the
+section above. At a safety factor of 1.0 the requirement is 172.3 MPa, which is that
+section's own worst stress - the control. A through-hardened alloy steel's 300 MPa floor
+covers it up to a safety factor of 1.74, and 400 MPa is the most it can be asked for at any
+safety factor; a case-carburised steel covers every row here by a factor of 4.6. So bending
+does not need the case at the safety factors a gear design usually asks for - a through-
+hardened steel is enough up to 1.74 and the case is only needed above it - and the pinion's
+shift buys 19% of the requirement back (139.6 MPa against 172.3 at a factor of 1.0) without
+touching the ratio the section above reports.
+```
+
+Read against the floors rather than the middles of the bands, a through-hardened alloy steel covers
+this pinion up to a safety factor of 1.74 and a case-carburised one by a factor of 4.6 at the worst
+row. So bending is not what would send this gear to the case: at the factors a drawing usually asks
+for, a through-hardened steel is enough, and the case is bought for the flank - which this repository
+does not compute. That is the honest boundary of the answer: the table says which steel covers the
+bending stress at a stated safety factor, and says nothing about pitting, scuffing or wear, which have
+their own allowables and their own stresses and are not in this file.
 
 
 ## Limits
@@ -608,9 +656,14 @@ this repository, so the table says what the tooth carries and not whether it sur
   computes and neither is measured here: the worst member is the 12-tooth pinion at every row, and
   the two together run from 1.00 to 2.88, which takes it from 59.8 to 172.3 MPa - so the nominal
   number is a lower bound by nearly a factor of three rather than by a little. The shift's 19% gain
-  does not move, because a multiplier does not change a ratio. What is still absent is a material
-  next to the stress: this repository has no allowable, so the table says what the tooth carries and
-  not whether it survives. Computing the
+  does not move, because a multiplier does not change a ratio. The material is in now, by
+  inversion rather than by assumption (`material_rows`, the section above): for a stated safety factor
+  the permissible bending stress is the stress times that factor, and the requirement is placed against
+  a supplied band for a through-hardened and a case-carburised steel - 300 to 400 and 800 to 1200 MPa.
+  A through-hardened steel covers the worst member up to a safety factor of 1.74 and a case-carburised
+  one by 4.6, so bending does not choose the case. What is still absent is the flank: pitting,
+  scuffing and wear have their own allowables and their own stresses, this package computes neither,
+  and a gear that passes here in bending can still fail at the contact. Computing the
   factor from this repo's own cantilever instead was tried and does not reproduce the table (0.331
   against 0.245 at 12 teeth), which is recorded in the section rather than quietly dropped.
 - **Backlash and transmission error are added as kinematics.** The train is a chain of ratios; the
