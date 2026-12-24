@@ -24,8 +24,9 @@ MODULE = 0.002
 #: behind it, which is how two of them sat in this file unrefreshed. The checks run this list against
 #: the README in both directions, and :func:`replace_block` refuses a name that is not in it.
 BLOCKS = ("ratio", "undercut", "profile_shift", "root_bending", "root_stress", "load_share",
-          "balanced_shift", "backlash", "efficiency", "mesh_loss", "parasitic", "transmission",
-          "harmonics", "series", "collision", "flank", "flank_material", "flank_share")
+          "balanced_shift", "loaded_te", "backlash", "efficiency", "mesh_loss", "parasitic",
+          "transmission", "harmonics", "series", "collision", "flank", "flank_material",
+          "flank_share")
 
 
 def ratio_rows():
@@ -188,6 +189,14 @@ def page(ratio, back, eff, trans, shift, mesh):
             "<h2>Transmission error</h2>",
             "<img src='transmission.png' alt='output transmission error against input shaft angle'>",
             md_to_html(md_transmission(trans)),
+            "<h2>The error the load makes</h2>",
+            "<p>A mesh has one pair of teeth in contact for part of its cycle and two for the rest, so "
+            "its stiffness alternates and the load's own deflection does too. That is a transmission "
+            "error of <code>F / (2k)</code> per mesh, proportional to the load and zero with the gear "
+            "stopped - at 14 N/um per mm the three meshes put <strong>%.4f deg</strong> at the output, "
+            "against the 0.0155 the assumed 2e-4 rad per mesh gives.</p>"
+            % T.loaded_te_rows()[1]["output_deg"],
+            md_to_html(T.loaded_te_markdown(T.loaded_te_rows())),
             "<h2>The absolute root stress</h2>",
             md_to_html(T.root_stress_markdown(T.root_stress_rows())),
             "<h2>The flank, which the root never asked about</h2>",
@@ -384,6 +393,7 @@ def main():
     replace_block("load_share", T.load_share_markdown(share))
     bal = T.balanced_shift_rows()
     replace_block("balanced_shift", T.balanced_shift_markdown(bal))
+    replace_block("loaded_te", T.loaded_te_markdown(T.loaded_te_rows()))
     replace_block("backlash", md_backlash(back))
     replace_block("efficiency", md_efficiency(eff))
     replace_block("mesh_loss", T.mesh_loss_markdown(mesh))

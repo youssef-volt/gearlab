@@ -486,6 +486,79 @@ def transmission_error(stages, amplitude_rad_per_stage, orders_per_stage, shaft_
 #: the reference train every table uses: three stages, 3:1, 4:1 and 2.5:1, so 30:1 overall
 REFERENCE = ((12, 36), (15, 60), (20, 50))
 
+#: tooth pair stiffnesses the loaded-error sweep visits, N per metre of face width per metre of tooth
+#: width - supplied, because a real tooth's is a measurement. 1.4e7 N/m per mm of face is the textbook
+#: figure for a steel spur tooth and is the row a real machine sits on; the two either side bracket a
+#: coarse and a fine tooth, and the cantilever value is what this file's own root model would give if
+#: bending were the only compliance, which it is not.
+TOOTH_STIFFNESS_N_PER_M = (8.0e9, 1.4e10, 2.0e10)
+
+
+def tooth_cantilever_stiffness(module_m: float, teeth: int, mate_teeth: int,
+                               profile_shift: float = 0.0,
+                               pressure_angle=PRESSURE_ANGLE, modulus_pa: float = 2.0e11) -> float:
+    """What the tooth would be if its bending were all of its compliance, N/m per metre of face.
+
+    The same cantilever the root stress uses: a section of the root thickness at the critical radius,
+    loaded at the highest point of single tooth contact, ``k = E s^3 / (4 h^3)`` per unit width. It is
+    the wrong answer on purpose - a real tooth also deflects at its foundation and in shear, so this
+    is an upper bound on the stiffness and a lower bound on the error it produces.
+    """
+    s = root_thickness(module_m, teeth, profile_shift, pressure_angle)
+    h = hpstc_radii(module_m, teeth, mate_teeth, pressure_angle, profile_shift, 0.0)[0] \
+        - critical_radius(module_m, teeth, profile_shift, pressure_angle)
+    if h <= 0.0:
+        raise ValueError("the load must sit above the critical section")
+    return modulus_pa * s ** 3 / (4.0 * h ** 3)
+
+
+def loaded_te_rows(stages=REFERENCE, module_m: float = 0.002, face_mm: float = 10.0,
+                   load_n: float = 500.0, stiffnesses=TOOTH_STIFFNESS_N_PER_M) -> list[dict]:
+    """The transmission error the load makes, which no tolerance removes.
+
+    The Limits say the harmonic amplitudes are assumed not to vary with load. They do, and the reason
+    is in the flank table: a mesh has one pair of teeth in contact for part of its cycle and two for
+    the rest, and the two-pair rows there carry half the load each. So the mesh's stiffness changes
+    between ``k`` and ``2k`` every mesh cycle, and a load the mesh has to carry deflects the teeth
+    further where only one pair is in contact than where two are. That difference is a transmission
+    error of ``F / (2 k)`` per mesh, proportional to the load and zero at zero load - which is what
+    separates it from every error term the section above adds, all of which are there with the gear
+    stopped.
+
+    ``k`` is supplied as a sweep rather than computed, because a tooth's stiffness is a measurement;
+    the cantilever value this file's own root model implies is the last row, and it is an upper bound
+    because bending is not a tooth's only compliance.
+    """
+    rows = []
+    for k_prime in stiffnesses:
+        k_mesh = k_prime * (face_mm / 1000.0)
+        te_m = load_n / (2.0 * k_mesh)
+        per_stage = []
+        for k, (z_driver, z_driven) in enumerate(stages):
+            r_pinion = pitch_radius(module_m, z_driver)
+            downstream = 1.0
+            for z_d, z_r in stages[k + 1:]:
+                downstream *= pair_ratio(z_d, z_r)
+            per_stage.append({"stage": k + 1, "te_rad": te_m / r_pinion,
+                              "te_deg": math.degrees(te_m / r_pinion),
+                              "output_deg": math.degrees(te_m / r_pinion) * downstream})
+        rows.append({"stiffness_n_per_mm": k_prime / 1e9, "k_mesh_n_per_m": k_mesh,
+                     "te_um": 1e6 * te_m, "stages": per_stage,
+                     "output_deg": sum(s["output_deg"] for s in per_stage)})
+    return rows
+
+
+def loaded_te_markdown(rows, load_n: float = 500.0) -> str:
+    out = ["| tooth stiffness | mesh stiffness | the error one mesh makes | stage 1 at the output | stage 2 at the output | stage 3 at the output | all three at the output |",
+           "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for r in rows:
+        st = r["stages"]
+        out.append("| %.0f N/um per mm | %.2e N/m | %.2f um | %.5f deg | %.5f deg | %.5f deg | %.5f deg |" % (
+            r["stiffness_n_per_mm"], r["k_mesh_n_per_m"], r["te_um"],
+            st[0]["output_deg"], st[1]["output_deg"], st[2]["output_deg"], r["output_deg"]))
+    return "\n".join(out)
+
+
 
 #: Lewis form factor Y for 20 degree full-depth involute teeth, to be used with the module:
 #: sigma = F_t / (b m Y). Shigley's Mechanical Engineering Design, Table 14-2. The lower-case

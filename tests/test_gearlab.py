@@ -429,6 +429,30 @@ def _material_table_is_the_factor_table_inverted():
     return True
 
 
+# --- the error the load makes, which no tolerance removes --------------------------------
+_lt = T.loaded_te_rows()
+check("the loaded error vanishes with the load, so it is not a tolerance",
+      T.loaded_te_rows(load_n=0.0)[0]["output_deg"] == 0.0
+      and T.loaded_te_rows(load_n=0.0)[0]["te_um"] == 0.0,
+      T.loaded_te_rows(load_n=0.0)[0]["te_um"])
+check("and it is linear in the load, which a tolerance is not",
+      abs(T.loaded_te_rows(load_n=1000.0)[1]["te_um"]
+          - 2.0 * T.loaded_te_rows(load_n=500.0)[1]["te_um"]) < 1e-12,
+      (T.loaded_te_rows(load_n=1000.0)[1]["te_um"], _lt[1]["te_um"]))
+check("and inversely proportional to the tooth's stiffness",
+      abs(_lt[0]["te_um"] * 8.0 - _lt[2]["te_um"] * 20.0) < 1e-9,
+      (_lt[0]["te_um"] * 8.0, _lt[2]["te_um"] * 20.0))
+check("the error is F/(2k) per mesh, which is the flank table's two-pair share",
+      abs(_lt[1]["te_um"] - 1e6 * 500.0 / (2.0 * _lt[1]["k_mesh_n_per_m"])) < 1e-12,
+      _lt[1]["te_um"])
+check("the cantilever this file uses for the root stress is far too stiff to give this number",
+      all(T.tooth_cantilever_stiffness(0.002, z, m) > 20.0 * 1.4e10 for z, m in T.REFERENCE),
+      [round(T.tooth_cantilever_stiffness(0.002, z, m) / 1e9, 1) for z, m in T.REFERENCE])
+for _line in T.loaded_te_markdown(_lt).splitlines():
+    if _line.startswith("|"):
+        check("the README quotes the loaded-error table", _line in open(os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "README.md")).read(), _line)
+
 check("the material table is the factor table inverted, row for row",
       _material_table_is_the_factor_table_inverted())
 
