@@ -392,18 +392,9 @@ check("contact rules out the steel bending allowed: the through-hardened band's 
       "worst contact stress and the case covers it",
       _mat[0]["sf_high"] < 1.0 < _mat[1]["sf_low"], [(r["band"], r["sf_low"], r["sf_high"]) for r in _mat])
 
-#: every count of checks the README states has to be this file's count. The old check looked for the
-#: one string it knew about, which let a second, stale count sit in the Layout section - "99 checks"
-#: against the 103 this file runs - and pass. A number the code can produce is not retyped anywhere.
-import re as _re
-_quoted = [int(m) for m in _re.findall(r"(\d+) checks", readme)]
-check("every count of checks the README states is the number this file runs",
-      bool(_quoted) and all(q == ran[0] + 1 for q in _quoted), _quoted)
-
-print("\nall %d checks passed" % ran[0])
 
 
-def test_the_material_table_is_the_factor_table_inverted():
+def _material_table_is_the_factor_table_inverted():
     """The allowable each member would need, and which supplied steel band covers it.
 
     Two things have to hold for the section to be the factor section turned round rather than a second
@@ -435,3 +426,18 @@ def test_the_material_table_is_the_factor_table_inverted():
     assert all(r["bands"][1]["covers"] for r in rows)
     # and the README quotes the table it prints
     assert T.material_markdown(rows) in readme
+    return True
+
+
+check("the material table is the factor table inverted, row for row",
+      _material_table_is_the_factor_table_inverted())
+
+#: every count of checks the README states has to be this file's count. The old check looked for the
+#: one string it knew about, which let a second, stale count sit in the Layout section - "99 checks"
+#: against the 103 this file runs - and pass. A number the code can produce is not retyped anywhere.
+import re as _re
+_quoted = [int(m) for m in _re.findall(r"(\d+) checks", readme)]
+check("every count of checks the README states is the number this file runs",
+      bool(_quoted) and all(q == ran[0] + 1 for q in _quoted), _quoted)
+
+print("\nall %d checks passed" % ran[0])
