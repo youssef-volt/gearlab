@@ -7,6 +7,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from gearlab import flank as F
 from gearlab import train as T
 import bench
 
@@ -347,6 +348,49 @@ check("the factors multiply, so the spread is the product of the two ranges",
 check("and the README quotes the factor table, row for row",
       all(line in readme for line in T.factor_markdown(_factors).splitlines() if line.startswith("|")),
       T.factor_markdown(_factors).splitlines()[2:3])
+
+# the flank: the contact stress, and the three things that decide it
+_flank = F.flank_rows()
+_by_station = {(r["stage"], r["station"]): r for r in _flank}
+_r1, _r2 = T.pitch_radius(0.002, 12), T.pitch_radius(0.002, 36)
+_phi = T.PRESSURE_ANGLE
+check("the pitch point's radii of curvature are r sin(phi) on both members, and its stress is the "
+      "closed form on those two radii",
+      abs(_by_station[("12:36", "pitch point")]["stress_mpa"]
+          - F.contact_stress_pa(500.0, 0.010, _r1 * math.sin(_phi), _r2 * math.sin(_phi)) / 1e6) < 1e-9,
+      _by_station[("12:36", "pitch point")]["stress_mpa"])
+check("the contact stress goes as the square root of the load and the inverse square root of the face",
+      abs(F.contact_stress_pa(2000.0, 0.010, 0.004, 0.012)
+          / F.contact_stress_pa(500.0, 0.010, 0.004, 0.012) - 2.0) < 1e-12
+      and abs(F.contact_stress_pa(500.0, 0.040, 0.004, 0.012)
+              / F.contact_stress_pa(500.0, 0.010, 0.004, 0.012) - 0.5) < 1e-12)
+_u_start, _u_end, _u_pitch = F.path_limits(0.002, 12, 36)
+_rb1 = T.pitch_radius(0.002, 12) * math.cos(_phi)
+check("the HPSTC radius this module computes is the one the root section already computes",
+      abs(math.sqrt(_rb1 ** 2 + (_u_start + math.pi * 0.002 * math.cos(_phi)) ** 2)
+          - T.hpstc_radii(0.002, 12, 36)[0]) < 1e-12,
+      (math.sqrt(_rb1 ** 2 + (_u_start + math.pi * 0.002 * math.cos(_phi)) ** 2),
+       T.hpstc_radii(0.002, 12, 36)[0]))
+check("the peak finite contact stress is at the LPSTC, not at the pitch point and not at the tip",
+      _by_station[("12:36", "LPSTC")]["stress_mpa"]
+      > _by_station[("12:36", "pitch point")]["stress_mpa"]
+      > _by_station[("12:36", "end, pinion tip")]["stress_mpa"],
+      [(k[1], v["stress_mpa"]) for k, v in _by_station.items() if k[0] == "12:36"])
+check("the 12-tooth pinion's contact begins at its base circle, so that station has no finite "
+      "Hertz stress at all",
+      _by_station[("12:36", "start, pinion root")]["stress_mpa"] == float("inf")
+      and _by_station[("20:50", "start, pinion root")]["stress_mpa"] < float("inf"))
+_sweep = F.share_sweep_rows()
+check("the two-pair share moves the stations where two pairs are in contact and leaves the "
+      "single-pair stations exactly alone",
+      len({r["lpstc_mpa"] for r in _sweep}) == 1 and len({r["pitch_mpa"] for r in _sweep}) == 1
+      and abs(_sweep[-1]["end_mpa"] / _sweep[0]["end_mpa"]
+              - math.sqrt(_sweep[-1]["share"] / _sweep[0]["share"])) < 1e-9,
+      [(r["share"], r["lpstc_mpa"], r["end_mpa"]) for r in _sweep])
+_mat = F.flank_material_rows(rows=_flank)
+check("contact rules out the steel bending allowed: the through-hardened band's top is below the "
+      "worst contact stress and the case covers it",
+      _mat[0]["sf_high"] < 1.0 < _mat[1]["sf_low"], [(r["band"], r["sf_low"], r["sf_high"]) for r in _mat])
 
 #: every count of checks the README states has to be this file's count. The old check looked for the
 #: one string it knew about, which let a second, stale count sit in the Layout section - "99 checks"

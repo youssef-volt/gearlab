@@ -544,5 +544,217 @@
    "peak_deg": 0.011459155902616465,
    "closed_form_deg": 0.011459155902616465
   }
+ ],
+ "flank": [
+  {
+   "stage": "12:36",
+   "station": "start, pinion root",
+   "u_mm": 0.0,
+   "s_mm": -4.104241719908026,
+   "rho1_mm": 0.0,
+   "rho2_mm": 0.0,
+   "share": 0.5,
+   "stress_mpa": Infinity,
+   "note": "no finite stress: the radius of curvature is zero here"
+  },
+  {
+   "stage": "12:36",
+   "station": "LPSTC",
+   "u_mm": 2.3930137992161042,
+   "s_mm": -1.7112279206919212,
+   "rho1_mm": 2.3930137992161042,
+   "rho2_mm": 14.023953080416002,
+   "share": 1.0,
+   "stress_mpa": 938.7427944737678,
+   "note": ""
+  },
+  {
+   "stage": "12:36",
+   "station": "pitch point",
+   "u_mm": 4.104241719908026,
+   "s_mm": 0.0,
+   "rho1_mm": 4.104241719908026,
+   "rho2_mm": 12.31272515972408,
+   "share": 1.0,
+   "stress_mpa": 764.9990308654853,
+   "note": ""
+  },
+  {
+   "stage": "12:36",
+   "station": "HPSTC",
+   "u_mm": 5.904262868187099,
+   "s_mm": 1.8000211482790736,
+   "rho1_mm": 5.904262868187099,
+   "rho2_mm": 10.512704011445006,
+   "share": 1.0,
+   "stress_mpa": 690.2626623339655,
+   "note": ""
+  },
+  {
+   "stage": "12:36",
+   "station": "end, pinion tip",
+   "u_mm": 8.297276667403203,
+   "s_mm": 4.193034947495178,
+   "rho1_mm": 8.297276667403203,
+   "rho2_mm": 8.119690212228901,
+   "share": 0.5,
+   "stress_mpa": 468.49173043155656,
+   "note": ""
+  },
+  {
+   "stage": "15:60",
+   "station": "start, pinion root",
+   "u_mm": 0.0,
+   "s_mm": -5.130302149885031,
+   "rho1_mm": 0.0,
+   "rho2_mm": 0.0,
+   "share": 0.5,
+   "stress_mpa": Infinity,
+   "note": "no finite stress: the radius of curvature is zero here"
+  },
+  {
+   "stage": "15:60",
+   "station": "LPSTC",
+   "u_mm": 3.599420636071394,
+   "s_mm": -1.5308815138136371,
+   "rho1_mm": 3.599420636071394,
+   "rho2_mm": 22.05209011335376,
+   "share": 1.0,
+   "stress_mpa": 762.9977823361944,
+   "note": ""
+  },
+  {
+   "stage": "15:60",
+   "station": "pitch point",
+   "u_mm": 5.130302149885031,
+   "s_mm": 0.0,
+   "rho1_mm": 5.130302149885031,
+   "rho2_mm": 20.521208599540124,
+   "share": 1.0,
+   "stress_mpa": 662.5085945999862,
+   "note": ""
+  },
+  {
+   "stage": "15:60",
+   "station": "HPSTC",
+   "u_mm": 5.904262868187099,
+   "s_mm": 0.7739607183020678,
+   "rho1_mm": 5.904262868187099,
+   "rho2_mm": 19.747247881238057,
+   "share": 1.0,
+   "stress_mpa": 629.5472406752939,
+   "note": ""
+  },
+  {
+   "stage": "15:60",
+   "station": "end, pinion tip",
+   "u_mm": 9.503683504258493,
+   "s_mm": 4.373381354373462,
+   "rho1_mm": 9.503683504258493,
+   "rho2_mm": 16.14782724516666,
+   "share": 0.5,
+   "stress_mpa": 388.0131358633303,
+   "note": ""
+  },
+  {
+   "stage": "20:50",
+   "station": "start, pinion root",
+   "u_mm": 1.6603767061919363,
+   "s_mm": -5.1800261603214395,
+   "rho1_mm": 1.6603767061919363,
+   "rho2_mm": 22.28103332660488,
+   "share": 0.5,
+   "stress_mpa": 763.4785964301187,
+   "note": ""
+  },
+  {
+   "stage": "20:50",
+   "station": "LPSTC",
+   "u_mm": 5.5321312915209475,
+   "s_mm": -1.3082715749924283,
+   "rho1_mm": 5.5321312915209475,
+   "rho2_mm": 18.40927874127587,
+   "share": 1.0,
+   "stress_mpa": 650.7560558985248,
+   "note": ""
+  },
+  {
+   "stage": "20:50",
+   "station": "pitch point",
+   "u_mm": 6.840402866513376,
+   "s_mm": 0.0,
+   "rho1_mm": 6.840402866513376,
+   "rho2_mm": 17.10100716628344,
+   "share": 1.0,
+   "stress_mpa": 607.1991566626498,
+   "note": ""
+  },
+  {
+   "stage": "20:50",
+   "station": "HPSTC",
+   "u_mm": 7.564639574379036,
+   "s_mm": 0.7242367078656599,
+   "rho1_mm": 7.564639574379036,
+   "rho2_mm": 16.37677045841778,
+   "share": 1.0,
+   "stress_mpa": 590.0306784159529,
+   "note": ""
+  },
+  {
+   "stage": "20:50",
+   "station": "end, pinion tip",
+   "u_mm": 11.436394159708046,
+   "s_mm": 4.595991293194671,
+   "rho1_mm": 11.436394159708046,
+   "rho2_mm": 12.505015873088771,
+   "share": 0.5,
+   "stress_mpa": 388.31231612572526,
+   "note": ""
+  }
+ ],
+ "flank_material": [
+  {
+   "band": "through-hardened alloy",
+   "low_mpa": 600.0,
+   "high_mpa": 900.0,
+   "sf_low": 0.6391527088485859,
+   "sf_high": 0.9587290632728788,
+   "worst_stage": "12:36",
+   "worst_station": "LPSTC",
+   "worst_mpa": 938.7427944737678
+  },
+  {
+   "band": "case-carburised",
+   "low_mpa": 1300.0,
+   "high_mpa": 1600.0,
+   "sf_low": 1.384830869171936,
+   "sf_high": 1.7044072235962289,
+   "worst_stage": "12:36",
+   "worst_station": "LPSTC",
+   "worst_mpa": 938.7427944737678
+  }
+ ],
+ "flank_share": [
+  {
+   "share": 0.5,
+   "lpstc_mpa": 938.7427944737678,
+   "pitch_mpa": 764.9990308654853,
+   "start_mpa": Infinity,
+   "end_mpa": 468.49173043155656
+  },
+  {
+   "share": 0.6,
+   "lpstc_mpa": 938.7427944737678,
+   "pitch_mpa": 764.9990308654853,
+   "start_mpa": Infinity,
+   "end_mpa": 513.2069775239861
+  },
+  {
+   "share": 0.75,
+   "lpstc_mpa": 938.7427944737678,
+   "pitch_mpa": 764.9990308654853,
+   "start_mpa": Infinity,
+   "end_mpa": 573.7828441354199
+  }
  ]
 }

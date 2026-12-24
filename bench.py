@@ -9,6 +9,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+from gearlab import flank as F
 from gearlab import train as T
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -24,7 +25,7 @@ MODULE = 0.002
 #: the README in both directions, and :func:`replace_block` refuses a name that is not in it.
 BLOCKS = ("ratio", "undercut", "profile_shift", "root_bending", "root_stress", "load_share",
           "balanced_shift", "backlash", "efficiency", "mesh_loss", "parasitic", "transmission",
-          "harmonics", "series", "collision")
+          "harmonics", "series", "collision", "flank", "flank_material", "flank_share")
 
 
 def ratio_rows():
@@ -188,7 +189,20 @@ def page(ratio, back, eff, trans, shift, mesh):
             "<img src='transmission.png' alt='output transmission error against input shaft angle'>",
             md_to_html(md_transmission(trans)),
             "<h2>The absolute root stress</h2>",
-            md_to_html(T.root_stress_markdown(T.root_stress_rows()))]
+            md_to_html(T.root_stress_markdown(T.root_stress_rows())),
+            "<h2>The flank, which the root never asked about</h2>",
+            "<p>A tooth also fails at the surface. The two flanks are a Hertz line contact, and the "
+            "peak pressure is <code>sqrt(F' E* / (pi R'))</code> on the two radii of curvature. The "
+            "12-tooth pinion's contact begins at its own base circle, where the radius is zero, so "
+            "that station has no finite stress at all - the interference limit, read as a stress. "
+            "The worst finite station is the LPSTC at <strong>%.0f MPa</strong>, above the "
+            "through-hardened band's top, which is what sends this gear to the case.</p>"
+            % F.worst_finite_mpa(F.flank_rows())["stress_mpa"],
+            md_to_html(F.flank_markdown(F.flank_rows())),
+            "<h2>What contact asks of the steel</h2>",
+            md_to_html(F.flank_material_markdown(F.flank_material_rows())),
+            "<h2>The share, swept</h2>",
+            md_to_html(F.share_sweep_markdown(F.share_sweep_rows()))]
     (DOCS / "index.html").write_text("\n".join(html))
     import shutil
     shutil.copyfile(FIG / "transmission.png", DOCS / "transmission.png")
@@ -382,6 +396,15 @@ def main():
     replace_block("harmonics", md_harmonics(harm))
     replace_block("series", T.series_spectrum_markdown(T.series_spectrum_rows(T.REFERENCE)))
     replace_block("collision", T.collision_phase_markdown(T.collision_phase_rows(T.REFERENCE)))
+    flank = F.flank_rows()
+    data["flank"] = flank
+    replace_block("flank", F.flank_markdown(flank))
+    flank_mat = F.flank_material_rows(rows=flank)
+    data["flank_material"] = flank_mat
+    replace_block("flank_material", F.flank_material_markdown(flank_mat))
+    flank_share = F.share_sweep_rows()
+    data["flank_share"] = flank_share
+    replace_block("flank_share", F.share_sweep_markdown(flank_share))
     # written last: every section the README quotes has to be in the file, and the profile-shift
     # table is computed after the block that used to be written here
     (RES / "train.json").write_text(json.dumps(data, indent=1))
