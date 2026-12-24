@@ -348,8 +348,13 @@ check("and the README quotes the factor table, row for row",
       all(line in readme for line in T.factor_markdown(_factors).splitlines() if line.startswith("|")),
       T.factor_markdown(_factors).splitlines()[2:3])
 
-check("the README states the number of checks this file runs",
-      ("%d checks" % (ran[0] + 1)) in readme, ran[0] + 1)
+#: every count of checks the README states has to be this file's count. The old check looked for the
+#: one string it knew about, which let a second, stale count sit in the Layout section - "99 checks"
+#: against the 103 this file runs - and pass. A number the code can produce is not retyped anywhere.
+import re as _re
+_quoted = [int(m) for m in _re.findall(r"(\d+) checks", readme)]
+check("every count of checks the README states is the number this file runs",
+      bool(_quoted) and all(q == ran[0] + 1 for q in _quoted), _quoted)
 
 print("\nall %d checks passed" % ran[0])
 
