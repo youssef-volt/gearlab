@@ -26,7 +26,7 @@ MODULE = 0.002
 BLOCKS = ("ratio", "undercut", "profile_shift", "root_bending", "root_stress", "load_share",
           "balanced_shift", "loaded_te", "backlash", "efficiency", "mesh_loss", "parasitic",
           "transmission", "harmonics", "series", "collision", "flank", "flank_material",
-          "flank_share")
+          "flank_share", "pv", "pv_speed")
 
 
 def ratio_rows():
@@ -211,7 +211,19 @@ def page(ratio, back, eff, trans, shift, mesh):
             "<h2>What contact asks of the steel</h2>",
             md_to_html(F.flank_material_markdown(F.flank_material_rows())),
             "<h2>The share, swept</h2>",
-            md_to_html(F.share_sweep_markdown(F.share_sweep_rows()))]
+            md_to_html(F.share_sweep_markdown(F.share_sweep_rows())),
+            "<h2>The pressure times the sliding speed</h2>",
+            "<p>The contact stress peaks at the LPSTC and the sliding speed is zero at the pitch "
+            "point and grows towards the ends, so the product of the two is not the stress table "
+            "read again: at 1500 rpm the worst finite PV is <strong>%.0f MPa m/s</strong> at %s, "
+            "%s, against %.0f at that stage's LPSTC. PV is not a scuffing criterion - the "
+            "threshold it would be judged against is what this package does not carry.</p>"
+            % (F.pv_speed_rows()[2]["worst_pv"], F.pv_speed_rows()[2]["worst_stage"],
+               F.pv_speed_rows()[2]["worst_station"],
+               [r for r in F.pv_rows() if r["stage"] == F.pv_speed_rows()[2]["worst_stage"]
+                and r["station"] == "LPSTC"][0]["pv_mpa_m_s"]),
+            md_to_html(F.pv_markdown(F.pv_rows())),
+            md_to_html(F.pv_speed_markdown(F.pv_speed_rows()))]
     (DOCS / "index.html").write_text("\n".join(html))
     import shutil
     shutil.copyfile(FIG / "transmission.png", DOCS / "transmission.png")
@@ -415,6 +427,12 @@ def main():
     flank_share = F.share_sweep_rows()
     data["flank_share"] = flank_share
     replace_block("flank_share", F.share_sweep_markdown(flank_share))
+    pv = F.pv_rows()
+    data["pv"] = pv
+    replace_block("pv", F.pv_markdown(pv))
+    pv_speed = F.pv_speed_rows()
+    data["pv_speed"] = pv_speed
+    replace_block("pv_speed", F.pv_speed_markdown(pv_speed))
     # written last: every section the README quotes has to be in the file, and the profile-shift
     # table is computed after the block that used to be written here
     (RES / "train.json").write_text(json.dumps(data, indent=1))

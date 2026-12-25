@@ -456,6 +456,33 @@ for _line in T.loaded_te_markdown(_lt).splitlines():
 check("the material table is the factor table inverted, row for row",
       _material_table_is_the_factor_table_inverted())
 
+pv = F.pv_rows()
+check("the pitch point is where the teeth roll, so it does not slide and its PV is zero",
+      all(r["sliding_m_s"] == 0.0 and r["pv_mpa_m_s"] == 0.0
+          for r in pv if r["station"] == "pitch point"))
+_one = [r for r in pv if r["stage"] == "12:36" and r["station"] == "LPSTC"][0]
+_w1 = 2.0 * math.pi * F.PV_SPEED_RPM / 60.0
+check("the sliding speed is (w1 + w2) times the distance from the pitch point",
+      abs(_one["sliding_m_s"] - (_w1 + _w1 * 12.0 / 36.0) * abs(_one["s_mm"]) / 1000.0) < 1e-12,
+      _one)
+check("PV peaks at an end of the path in every stage, not at the station the stress peaks at",
+      all(max([r for r in pv if r["stage"] == st and math.isfinite(r["pv_mpa_m_s"])],
+              key=lambda r: r["pv_mpa_m_s"])["station"].split(",")[0] in ("start", "end")
+          for st in ("12:36", "15:60", "20:50")))
+_stress_peak = max([r for r in pv if math.isfinite(r["stress_mpa"])], key=lambda r: r["stress_mpa"])
+_pv_peak = max([r for r in pv if math.isfinite(r["pv_mpa_m_s"])], key=lambda r: r["pv_mpa_m_s"])
+check("the station with the worst PV is not the station with the worst stress",
+      (_stress_peak["stage"], _stress_peak["station"]) != (_pv_peak["stage"], _pv_peak["station"]),
+      (_stress_peak["station"], _pv_peak["station"]))
+_fast = F.pv_rows(speed_rpm=2.0 * F.PV_SPEED_RPM)
+check("PV is linear in the speed",
+      all(abs(b["pv_mpa_m_s"] / a["pv_mpa_m_s"] - 2.0) < 1e-12
+          for a, b in zip(pv, _fast) if math.isfinite(a["pv_mpa_m_s"]) and a["pv_mpa_m_s"] > 0.0))
+_heavy = F.pv_rows(load_n=4.0 * 500.0)
+check("PV grows as the square root of the load, because the stress does",
+      all(abs(b["pv_mpa_m_s"] / a["pv_mpa_m_s"] - 2.0) < 1e-9
+          for a, b in zip(pv, _heavy) if math.isfinite(a["pv_mpa_m_s"]) and a["pv_mpa_m_s"] > 0.0))
+
 #: every count of checks the README states has to be this file's count. The old check looked for the
 #: one string it knew about, which let a second, stale count sit in the Layout section - "99 checks"
 #: against the 103 this file runs - and pass. A number the code can produce is not retyped anywhere.

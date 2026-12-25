@@ -148,6 +148,88 @@ def flank_rows(module_m: float = 0.002, face_m: float = 0.010, load_n: float = 5
     return rows
 
 
+#: input speeds to put the sliding speed against, rev/min. A gearbox's duty is not in this file, so
+#: the PV table is quoted at one speed and swept over four rather than pinned to one.
+PV_SPEEDS_RPM = (100.0, 500.0, 1500.0, 3000.0)
+PV_SPEED_RPM = 1500.0
+
+
+def sliding_speed_m_s(z1: int, z2: int, s_m: float, speed_rpm: float) -> float:
+    """The speed the two flanks slide at, ``(w1 + w2) |s|``, with ``s`` from the pitch point.
+
+    The contact point rolls at the pitch point and slides everywhere else, and the sliding speed grows
+    linearly with the distance from it - the same expression the efficiency section integrates, taken
+    at one station instead of averaged over the path.
+    """
+    w1 = 2.0 * math.pi * speed_rpm / 60.0
+    w2 = w1 * z1 / float(z2)
+    return (w1 + w2) * abs(s_m)
+
+
+def pv_rows(module_m: float = 0.002, face_m: float = 0.010, load_n: float = 500.0,
+            speed_rpm: float = PV_SPEED_RPM, stages=T.REFERENCE) -> list:
+    """The pressure times the sliding speed at the same five stations as the flank table.
+
+    The Limits refuse a scuffing number because a criterion needs a friction coefficient and a
+    thermal model this package does not carry, and that refusal stands. What the file can do without
+    either is multiply the two quantities it already computes at the same station: the Hertz pressure
+    from this module and the sliding speed from the efficiency section. PV is not a scuffing
+    criterion - the threshold it would be compared against is exactly what is missing - but it says
+    where on the path the surface is doing the most work per unit area, and that is a place, not a
+    constant.
+
+    The pitch point is the control: the two surfaces roll there, so the sliding speed is zero and so
+    is PV, whatever the load.
+    """
+    rows = []
+    for r in flank_rows(module_m, face_m, load_n, stages=stages):
+        z1, z2 = (int(x) for x in r["stage"].split(":"))
+        v = sliding_speed_m_s(z1, z2, r["s_mm"] / 1000.0, speed_rpm)
+        finite = math.isfinite(r["stress_mpa"])
+        rows.append({"stage": r["stage"], "station": r["station"], "s_mm": r["s_mm"],
+                     "stress_mpa": r["stress_mpa"], "sliding_m_s": v,
+                     "pv_mpa_m_s": r["stress_mpa"] * v if finite else float("inf"),
+                     "speed_rpm": speed_rpm})
+    return rows
+
+
+def pv_speed_rows(module_m: float = 0.002, face_m: float = 0.010, load_n: float = 500.0,
+                  speeds=PV_SPEEDS_RPM, stages=T.REFERENCE) -> list:
+    """The worst finite PV and where it is, at each speed."""
+    rows = []
+    for speed in speeds:
+        pv = pv_rows(module_m, face_m, load_n, speed_rpm=speed, stages=stages)
+        finite = [r for r in pv if math.isfinite(r["pv_mpa_m_s"])]
+        worst = max(finite, key=lambda r: r["pv_mpa_m_s"])
+        pitch = [r for r in pv if r["station"] == "pitch point"][0]
+        rows.append({"speed_rpm": speed, "worst_pv": worst["pv_mpa_m_s"],
+                     "worst_stage": worst["stage"], "worst_station": worst["station"],
+                     "worst_stress_mpa": worst["stress_mpa"],
+                     "worst_sliding_m_s": worst["sliding_m_s"],
+                     "pitch_pv": pitch["pv_mpa_m_s"]})
+    return rows
+
+
+def pv_markdown(rows, speed_rpm: float = PV_SPEED_RPM) -> str:
+    out = ["| stage | station | s, mm | contact stress | sliding speed at %.0f rpm | PV |" % speed_rpm,
+           "| --- | --- | ---: | ---: | ---: | ---: |"]
+    for r in rows:
+        stress = "unbounded" if r["stress_mpa"] == float("inf") else "%.0f MPa" % r["stress_mpa"]
+        pv = "unbounded" if r["pv_mpa_m_s"] == float("inf") else "%.0f MPa m/s" % r["pv_mpa_m_s"]
+        out.append("| %s | %s | %+.2f | %s | %.3f m/s | %s |" % (
+            r["stage"], r["station"], r["s_mm"], stress, r["sliding_m_s"], pv))
+    return chr(10).join(out)
+
+
+def pv_speed_markdown(rows) -> str:
+    out = ["| input speed | the worst finite PV | where it is | at the pitch point |",
+           "| ---: | ---: | --- | ---: |"]
+    for r in rows:
+        out.append("| %.0f rpm | %.0f MPa m/s | stage %s, %s | %.0f MPa m/s |" % (
+            r["speed_rpm"], r["worst_pv"], r["worst_stage"], r["worst_station"], r["pitch_pv"]))
+    return chr(10).join(out)
+
+
 def flank_markdown(rows) -> str:
     out = ["| stage | station | u, mm | s, mm | pinion radius | wheel radius | load share | contact stress |",
            "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"]

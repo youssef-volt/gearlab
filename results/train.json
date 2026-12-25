@@ -756,5 +756,180 @@
    "start_mpa": Infinity,
    "end_mpa": 573.7828441354199
   }
+ ],
+ "pv": [
+  {
+   "stage": "12:36",
+   "station": "start, pinion root",
+   "s_mm": -4.104241719908026,
+   "stress_mpa": Infinity,
+   "sliding_m_s": 0.8595903757213192,
+   "pv_mpa_m_s": Infinity,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "12:36",
+   "station": "LPSTC",
+   "s_mm": -1.7112279206919212,
+   "stress_mpa": 938.7427944737678,
+   "sliding_m_s": 0.3583987376175651,
+   "pv_mpa_m_s": 336.44423248698376,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "12:36",
+   "station": "pitch point",
+   "s_mm": 0.0,
+   "stress_mpa": 764.9990308654853,
+   "sliding_m_s": 0.0,
+   "pv_mpa_m_s": 0.0,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "12:36",
+   "station": "HPSTC",
+   "s_mm": 1.8000211482790736,
+   "stress_mpa": 690.2626623339655,
+   "sliding_m_s": 0.37699554771598676,
+   "pv_mpa_m_s": 260.22595045448855,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "12:36",
+   "station": "end, pinion tip",
+   "s_mm": 4.193034947495178,
+   "stress_mpa": 468.49173043155656,
+   "sliding_m_s": 0.8781871858197411,
+   "pv_mpa_m_s": 411.4234343275094,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "15:60",
+   "station": "start, pinion root",
+   "s_mm": -5.130302149885031,
+   "stress_mpa": Infinity,
+   "sliding_m_s": 1.007332471548421,
+   "pv_mpa_m_s": Infinity,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "15:60",
+   "station": "LPSTC",
+   "s_mm": -1.5308815138136371,
+   "stress_mpa": 762.9977823361944,
+   "sliding_m_s": 0.300587882332084,
+   "pv_mpa_m_s": 229.34788761651305,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "15:60",
+   "station": "pitch point",
+   "s_mm": 0.0,
+   "stress_mpa": 662.5085945999862,
+   "sliding_m_s": 0.0,
+   "pv_mpa_m_s": 0.0,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "15:60",
+   "station": "HPSTC",
+   "s_mm": 0.7739607183020678,
+   "stress_mpa": 629.5472406752939,
+   "sliding_m_s": 0.1519668316740535,
+   "pv_mpa_m_s": 95.67029955456724,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "15:60",
+   "station": "end, pinion tip",
+   "s_mm": 4.373381354373462,
+   "stress_mpa": 388.0131358633303,
+   "sliding_m_s": 0.8587114208903905,
+   "pv_mpa_m_s": 333.19131122133655,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "20:50",
+   "station": "start, pinion root",
+   "s_mm": -5.1800261603214395,
+   "stress_mpa": 763.4785964301187,
+   "sliding_m_s": 1.1391472491468144,
+   "pv_mpa_m_s": 869.7145429058406,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "20:50",
+   "station": "LPSTC",
+   "s_mm": -1.3082715749924283,
+   "stress_mpa": 650.7560558985248,
+   "sliding_m_s": 0.28770394582275927,
+   "pv_mpa_m_s": 187.22508505006167,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "20:50",
+   "station": "pitch point",
+   "s_mm": 0.0,
+   "stress_mpa": 607.1991566626498,
+   "sliding_m_s": 0.0,
+   "pv_mpa_m_s": 0.0,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "20:50",
+   "station": "HPSTC",
+   "s_mm": 0.7242367078656599,
+   "stress_mpa": 590.0306784159529,
+   "sliding_m_s": 0.159267970462357,
+   "pv_mpa_m_s": 93.97298866183645,
+   "speed_rpm": 1500.0
+  },
+  {
+   "stage": "20:50",
+   "station": "end, pinion tip",
+   "s_mm": 4.595991293194671,
+   "stress_mpa": 388.31231612572526,
+   "sliding_m_s": 1.0107112737864121,
+   "pv_mpa_m_s": 392.4716356583837,
+   "speed_rpm": 1500.0
+  }
+ ],
+ "pv_speed": [
+  {
+   "speed_rpm": 100.0,
+   "worst_pv": 57.980969527056054,
+   "worst_stage": "20:50",
+   "worst_station": "start, pinion root",
+   "worst_stress_mpa": 763.4785964301187,
+   "worst_sliding_m_s": 0.07594314994312097,
+   "pitch_pv": 0.0
+  },
+  {
+   "speed_rpm": 500.0,
+   "worst_pv": 289.9048476352802,
+   "worst_stage": "20:50",
+   "worst_station": "start, pinion root",
+   "worst_stress_mpa": 763.4785964301187,
+   "worst_sliding_m_s": 0.3797157497156048,
+   "pitch_pv": 0.0
+  },
+  {
+   "speed_rpm": 1500.0,
+   "worst_pv": 869.7145429058406,
+   "worst_stage": "20:50",
+   "worst_station": "start, pinion root",
+   "worst_stress_mpa": 763.4785964301187,
+   "worst_sliding_m_s": 1.1391472491468144,
+   "pitch_pv": 0.0
+  },
+  {
+   "speed_rpm": 3000.0,
+   "worst_pv": 1739.4290858116813,
+   "worst_stage": "20:50",
+   "worst_station": "start, pinion root",
+   "worst_stress_mpa": 763.4785964301187,
+   "worst_sliding_m_s": 2.278294498293629,
+   "pitch_pv": 0.0
+  }
  ]
 }
